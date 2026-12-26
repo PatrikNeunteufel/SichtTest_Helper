@@ -1,11 +1,11 @@
-// GegenprobeQt (Qt probe) — small Qt application for the self-test. It uses
+// ControlProbeQt — small Qt application for the self-test. It uses
 // sichttest_steuerung_qt.hpp the way a Qt application under test does:
 // actions as lambdas with QJsonObject, delivery in the GUI thread.
 //
-// Usage:   GegenprobeQt <dll>
+// Usage:   ControlProbeQt <dll>
 //          Exit = failed checks. Runs until the tester calls "ende".
 //
-// The channel comes from SICHTTEST_KANAL (the DLL reads it).
+// The channel comes from SICHTTEST_CHANNEL (the DLL reads it).
 
 #include <sichttest_steuerung_qt.hpp>
 
@@ -33,17 +33,17 @@ int main(int argc, char** argv)
     const QStringList args = QCoreApplication::arguments();
     if (args.size() < 2)
     {
-        std::fputs("Aufruf: GegenprobeQt <dll>\n", stderr);
+        std::fputs("Aufruf: ControlProbeQt <dll>\n", stderr);
         return 101;
     }
 
     QString reason;
-    check(!sichttest::Steuerung::lade("GegenprobeQt", "1.2.3", &reason, QStringLiteral("C:/gibt/es/nicht.dll"))
+    check(!sichttest::Steuerung::lade("ControlProbeQt", "1.2.3", &reason, QStringLiteral("C:/gibt/es/nicht.dll"))
            && !reason.isEmpty(),
            "Qt-Kopf: eine fehlende DLL liefert leer, mit Klartext");
 
     const std::unique_ptr<sichttest::Steuerung> steuerung
-        = sichttest::Steuerung::lade("GegenprobeQt", "1.2.3", &reason, args.at(1));
+        = sichttest::Steuerung::lade("ControlProbeQt", "1.2.3", &reason, args.at(1));
     check(steuerung != nullptr, "Qt-Kopf: DLL geladen, Sitzung angelegt");
     check(steuerung && steuerung->fassung().sMajor == STS_S_MAJOR && !steuerung->fassung().produkt.empty(),
            "Qt-Kopf: fassung() nennt S und Produkt der geladenen DLL");
@@ -65,7 +65,7 @@ int main(int argc, char** argv)
         });
     good = good && steuerung->aktion("wirft", "Wirft eine Ausnahme", "",
         [](const QJsonObject&) -> sichttest::Ergebnis { throw std::runtime_error("absichtlich"); });
-    good = good && steuerung->aktion("ende", "Beendet die Gegenprobe", "",
+    good = good && steuerung->aktion("ende", "Beendet ControlProbe", "",
         [&finished](const QJsonObject&) {
             finished = true;
             QTimer::singleShot(0, QCoreApplication::instance(), &QCoreApplication::quit);

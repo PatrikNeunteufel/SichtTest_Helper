@@ -21,7 +21,7 @@ For the maintainer of this repository. Repository: `https://github.com/PatrikNeu
    cmake --build --preset build-ninja-release-clang
    ```
 
-   Then `Sichttest.exe --selbsttest <empty folder>`, exit code 0. The self-test needs all targets,
+   Then `Sichttest.exe --selftest <empty folder>`, exit code 0. The self-test needs all targets,
    so build without `--target`.
 3. **Commit and tag** — the package must correspond to a commit, so build it only afterwards:
    commit, `git tag -a vX.Y.Z -m "…"`.

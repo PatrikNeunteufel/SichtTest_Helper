@@ -21,7 +21,7 @@ Für den Betreuer dieses Repos. Repo: `https://github.com/PatrikNeunteufel/Sicht
    cmake --build --preset build-ninja-release-clang
    ```
 
-   Danach `Sichttest.exe --selbsttest <leerer Ordner>`, Exit-Code 0. Der Selbsttest braucht alle
+   Danach `Sichttest.exe --selftest <leerer Ordner>`, Exit-Code 0. Der Selbsttest braucht alle
    Targets, deshalb ohne `--target`.
 3. **Committen und taggen** — das Paket muss einem Commit entsprechen, deshalb erst danach
    schnüren: Commit, `git tag -a vX.Y.Z -m "…"`.

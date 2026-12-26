@@ -46,7 +46,7 @@ SichtTest_Helper/
 ├── docs/                       specification, integration guide, releasing
 ├── examples/                   lists in Markdown and JSON, one with actions, a project file
 ├── templates/                  templates for an application: project file, lists, pin, integration
-├── tools/                      git hook of the retest indicator (in the package under werkzeuge/)
+├── tools/                      git hook of the retest indicator (also in the package)
 ├── packaging/VERSION.in        template of the file VERSION in the package
 ├── projects/exec/Sichttest/src/        the tool
 │   ├── main.cpp                window, command line, self-test
@@ -59,7 +59,7 @@ SichtTest_Helper/
 ├── projects/libs/SichttestSteuerung/   the DLL for the application under test (no Qt)
 │   ├── include/                the three headers: C, C++, Qt
 │   └── src/                    channel, protocol, interface
-└── projects/exec/Gegenprobe/, GegenprobeQt/   small applications for the self-test
+└── projects/exec/ControlProbe/, ControlProbeQt/   small applications for the self-test
 ```
 
 Every document exists in English (default) and German (`.de.md` next to it).
@@ -78,7 +78,7 @@ cmake --build --preset build-ninja-release-clang
 ```
 
 This builds all targets: the tool, the DLL `SichttestSteuerung1.dll` and the two counter-check
-applications (`Gegenprobe`) the self-test needs.
+applications (`ControlProbe`) the self-test needs.
 
 Executable: `out/build/windows-ninja-release-clang/exec/Sichttest/bin/Release/Sichttest.exe`
 
@@ -86,7 +86,7 @@ Requirements: CMake 3.26 or later; `QT_ROOT` points to a Qt 6 kit (locally in
 `CMakeUserPresets.json`, for example `C:/Qt/6.10.1/msvc2022_64`). Configure fetches CMakeCraft in
 the version from `cmakecraft.pin` into `.externals/`.
 
-Check: `Sichttest.exe --selbsttest <empty folder>` exits with code 0.
+Check: `Sichttest.exe --selftest <empty folder>` exits with code 0.
 
 The package for applications (headers, DLL, tool with its Qt) is built with
 
@@ -100,10 +100,10 @@ into `out/package/`. How a release is published: [docs/Releasing.md](docs/Releas
 
 ```bash
 Sichttest [file|folder|projectfile]
-Sichttest --pruefe <file>
-Sichttest --schnapp <png> [file|folder]
-Sichttest --selbsttest <empty folder>
-Sichttest --steuerung
+Sichttest --check <file>
+Sichttest --snapshot <png> [file|folder]
+Sichttest --selftest <empty folder>
+Sichttest --control
 ```
 
 - Without an argument: the folder and list used last; on the very first start the folder
@@ -112,12 +112,15 @@ Sichttest --steuerung
   its lists and storage apply (see “Project file”).
 - A project file named explicitly must also lie in a folder `.sichttest`; its name is free but
   must end in `.project.json`.
-- `--steuerung` (“control”): this is how the DLL of the application under test starts the tool
+- `--control`: this is how the DLL of the application under test starts the tool
   when none is listening. The tool then opens the lists of that application's project.
-- `--pruefe` (“check”) prints the recognised steps to standard output.
-- `--schnapp` (“snapshot”) builds the window, saves it as an image and exits.
-- `--selbsttest` (“self-test”) creates a small list, rates it through the buttons and checks log
+- `--check` prints the recognised steps to standard output.
+- `--snapshot` builds the window, saves it as an image and exits.
+- `--selftest` creates a small list, rates it through the buttons and checks log
   and report; the exit code is the number of failed checks.
+- Up to v0.4.0 the options were `--pruefe`, `--schnapp`, `--selbsttest` and `--steuerung`. Only the
+  last one is still accepted, because the DLL up to v0.4.0 uses it. An unknown option prints the
+  usage and exits with 2.
 
 ## What it reads
 
@@ -270,7 +273,7 @@ still standing (`meldeZustand("test_db", true, "mytestdb")` in the headers). A t
 names with `"when": "test_db"` — in the `mapping` as
 `"test_db.end": "testdb_abbauen when=test_db"` — what it is for. If such a state is standing, the
 tool shows it right after connecting as a line with the button **Nachbereitung ausführen** (“run
-teardown”), even when it is left over from an earlier run; the test log records under `zustaende`
+teardown”), even when it is left over from an earlier run; the test log records under `states`
 what the application reported last. The value `{resumed}` in the arguments of an action is
 replaced by true or false at call time.
 
@@ -289,7 +292,7 @@ for the folder of the list:
 | `<list>_<time>.testlog.json` | the run: per step `result` (`pass`, `pass_remark`, `fail`, `skip`, `open`), `remark`, `screenshots`, `rated`, `rated_at` (time of the verdict, ISO), `actions` for triggered actions; plus `build` and `summary`. `setup`, `test_db` and `areas` are copied unchanged from the list; the teardown is recorded under `teardown_actions`. If an application was connected, `steuerung` names it, its version, the DLL version (`produkt`), `p`, `s` and the `zustand` of the connection |
 | `<list>_<time>.report.md` | the same state for reading: first Fail and Pass with finding with remark and images, then skipped, open, pass |
 | `<list>_<time>_<id>_<n>.png` | the screenshots |
-| `testergebnisse.sqlite` | per storage a small SQLite file across all runs: per run the totals and the build, per step verdict, remark and the build it was given against. The test log remains the truth; the file is its index |
+| `test-results.sqlite` | per storage a small SQLite file across all runs: per run the totals and the build, per step verdict, remark and the build it was given against. The test log remains the truth; the file is its index |
 
 It writes after every verdict, after every screenshot, when changing step and on closing. On the
 next start the most recent run of the list is resumed as long as it has open steps. If it is
@@ -332,7 +335,7 @@ The **hand file** (`manual`) is maintained by whoever changes the code (template
 
 `changed` is a date or a timestamp (`2026-10-10T14:30:00`). A step names its areas in the field
 `areas` of the list (JSON format). The **git file** (`git`) is written by a git hook: per area the
-most recent commit that touched its `paths`. The hook is in the package under `werkzeuge/` (run
+most recent commit that touched its `paths`. The hook is in the package under `tools/` (run
 `install_hooks.ps1` once per clone in the application's repository; needs Python); it reads the
 paths from the project file — the first file under `manual` belongs to the first under `git`, and so
 on. The git file is local to the machine and does not belong in the repository.
@@ -346,8 +349,9 @@ the same button takes exactly these back, steps skipped by hand stay.
 (start, build, counters, test log) and their steps with passes, fails and the last result —
 problem steps first. It stays open and refreshes on every write.
 
-The statistics read from the result database of the storage (`testergebnisse.sqlite`), which
-fills with every write of a test log. Test logs written by an older version are not in it.
+The statistics read from the result database of the storage (`test-results.sqlite`), which
+fills with every write of a test log. Runs from the database of testers up to v0.4.0
+(`testergebnisse.sqlite`) are taken over by themselves; test logs neither database knows are not in it.
 **Ältere Testlogs einlesen** (“import older test logs”) adds all test logs of the storage that are
 missing in the database — for all lists of the storage, only on this click, and without changing
 any test log. The retest indicator then counts them as well.

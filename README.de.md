@@ -44,7 +44,7 @@ SichtTest_Helper/
 ├── docs/                       Spezifikation, Anleitung zur Anbindung, Veröffentlichung
 ├── examples/                   Listen in Markdown und JSON, eine mit Aktionen, eine Projektdatei
 ├── templates/                  Vorlagen für eine Anwendung: Projektdatei, Listen, Pin, Anbindung
-├── tools/                      git-Hook des Nachtest-Indikators (im Paket unter werkzeuge/)
+├── tools/                      git-Hook des Nachtest-Indikators (auch im Paket)
 ├── packaging/VERSION.in        Schablone der Datei VERSION im Paket
 ├── projects/exec/Sichttest/src/        das Werkzeug
 │   ├── main.cpp                Fenster, Aufrufe, Selbsttest
@@ -57,7 +57,7 @@ SichtTest_Helper/
 ├── projects/libs/SichttestSteuerung/   die DLL für die geprüfte Anwendung (ohne Qt)
 │   ├── include/                die drei Köpfe: C, C++, Qt
 │   └── src/                    Kanal, Protokoll, Schnittstelle
-└── projects/exec/Gegenprobe/, GegenprobeQt/   kleine Anwendungen für den Selbsttest
+└── projects/exec/ControlProbe/, ControlProbeQt/   kleine Anwendungen für den Selbsttest
 ```
 
 Die Dokumente gibt es englisch (Standard) und deutsch (`.de.md` daneben).
@@ -84,7 +84,7 @@ Voraussetzung: CMake ab 3.26; `QT_ROOT` zeigt auf ein Qt-6-Kit (lokal in
 `CMakeUserPresets.json`, etwa `C:/Qt/6.10.1/msvc2022_64`). CMakeCraft wird beim
 Configure in der Version aus `cmakecraft.pin` nach `.externals/` geholt.
 
-Prüfen: `Sichttest.exe --selbsttest <leerer Ordner>` endet mit Exit-Code 0.
+Prüfen: `Sichttest.exe --selftest <leerer Ordner>` endet mit Exit-Code 0.
 
 Das Paket für die Anwendungen (Köpfe, DLL, Werkzeug mit seinem Qt) schnürt
 
@@ -98,10 +98,10 @@ nach `out/package/`. Ablauf einer Veröffentlichung: [docs/Releasing.de.md](docs
 
 ```bash
 Sichttest [datei|ordner|projektdatei]
-Sichttest --pruefe <datei>
-Sichttest --schnapp <png> [datei|ordner]
-Sichttest --selbsttest <leerer ordner>
-Sichttest --steuerung
+Sichttest --check <datei>
+Sichttest --snapshot <png> [datei|ordner]
+Sichttest --selftest <leerer ordner>
+Sichttest --control
 ```
 
 - Ohne Argument: der zuletzt benutzte Ordner und das zuletzt benutzte
@@ -111,12 +111,15 @@ Sichttest --steuerung
   `sichttest.project.json`, gelten deren Listen und Ablage (siehe „Projektdatei").
 - Eine ausdrücklich genannte Projektdatei muss ebenfalls in einem Ordner
   `.sichttest` liegen; ihr Name ist frei, muss aber auf `.project.json` enden.
-- `--steuerung`: so startet die DLL der geprüften Anwendung das Werkzeug, wenn
+- `--control`: so startet die DLL der geprüften Anwendung das Werkzeug, wenn
   keines lauscht. Es öffnet dann die Listen des Projekts dieser Anwendung.
-- `--pruefe` gibt die erkannten Schritte auf die Standardausgabe.
-- `--schnapp` baut das Fenster auf, legt es als Bild ab und endet.
-- `--selbsttest` legt eine kleine Liste an, bewertet sie über die Knöpfe und
+- `--check` gibt die erkannten Schritte auf die Standardausgabe.
+- `--snapshot` baut das Fenster auf, legt es als Bild ab und endet.
+- `--selftest` legt eine kleine Liste an, bewertet sie über die Knöpfe und
   prüft Log und Report; der Exit-Code ist die Zahl der gescheiterten Prüfungen.
+- Bis v0.4.0 hießen die Schalter `--pruefe`, `--schnapp`, `--selbsttest` und `--steuerung`. Nur der letzte
+  wird weiter angenommen, weil ihn die DLL bis v0.4.0 benutzt. Ein unbekannter Schalter gibt den Aufruf
+  aus und endet mit 2.
 
 ## Was es liest
 
@@ -276,7 +279,7 @@ der Nachbereitung nennt mit `"when": "test_db"` — in `mapping` als
 `"test_db.end": "testdb_abbauen when=test_db"` —, wofür sie da ist. Steht so ein Zustand,
 zeigt das Werkzeug es gleich nach dem Verbinden als Zeile mit dem Knopf **Nachbereitung
 ausführen**, auch wenn er aus einem früheren Lauf übrig ist; das Testlog trägt unter
-`zustaende`, was die Anwendung zuletzt gemeldet hat. Der Wert `{resumed}` in den
+`states`, was die Anwendung zuletzt gemeldet hat. Der Wert `{resumed}` in den
 Argumenten einer Aktion wird beim Aufruf durch wahr oder falsch ersetzt.
 
 **Build am Urteil.** Jeder bewertete Schritt trägt im Testlog `build` mit der Exe und ihrem
@@ -294,7 +297,7 @@ für den Ordner der Liste nennt:
 | `<Liste>_<Zeit>.testlog.json` | der Lauf: je Schritt `result` (`pass`, `pass_remark`, `fail`, `skip`, `open`), `remark`, `screenshots`, `rated`, `rated_at` (Zeitpunkt des Urteils, ISO), bei ausgelösten Aktionen `actions`; dazu `build` und `summary`. Aus der Liste gehen `setup`, `test_db` und `areas` unverändert mit, die Nachbereitung steht unter `teardown_actions`. War eine Anwendung verbunden, nennt `steuerung` ihren Namen, ihre Version, die Version der DLL (`produkt`), `p`, `s` und den `zustand` der Verbindung |
 | `<Liste>_<Zeit>.report.md` | derselbe Stand zum Lesen: zuerst Fail und Pass mit Befund samt Bemerkung und Bildern, dann Übersprungen, Offen, Pass |
 | `<Liste>_<Zeit>_<Kennung>_<n>.png` | die Screenshots |
-| `testergebnisse.sqlite` | je Ablage eine kleine SQLite-Datei über alle Läufe: je Lauf Summe und Build, je Schritt Urteil, Bemerkung und der Build, gegen den es fiel. Das Testlog bleibt die Wahrheit, die Datei ist der Index dazu |
+| `test-results.sqlite` | je Ablage eine kleine SQLite-Datei über alle Läufe: je Lauf Summe und Build, je Schritt Urteil, Bemerkung und der Build, gegen den es fiel. Das Testlog bleibt die Wahrheit, die Datei ist der Index dazu |
 
 Geschrieben wird nach jeder Bewertung, nach jedem Screenshot, beim Wechsel des
 Schritts und beim Schließen. Beim nächsten Start wird der jüngste Lauf der
@@ -340,7 +343,7 @@ Die **Hand-Datei** (`manual`) pflegt, wer den Code ändert (Vorlage:
 `changed` ist ein Datum oder ein Zeitstempel (`2026-10-10T14:30:00`). Ein Schritt nennt seine
 Areas im Feld `areas` der Liste (JSON-Format). Die **git-Datei** (`git`) schreibt ein git-Hook:
 je Area der jüngste Commit, der ihre `paths` berührt hat. Der Hook liegt im Paket unter
-`werkzeuge/` (`install_hooks.ps1` im Repo der Anwendung einmal je Klon aufrufen, braucht
+`tools/` (`install_hooks.ps1` im Repo der Anwendung einmal je Klon aufrufen, braucht
 Python); er liest die Pfade aus der Projektdatei — die erste Datei unter `manual` gehört zur
 ersten unter `git`, und so weiter. Die git-Datei ist rechnerlokal und gehört nicht ins Repo.
 
@@ -353,9 +356,9 @@ derselbe Knopf nimmt genau diese wieder auf, von Hand Übersprungene bleiben.
 (Start, Build, Zähler, Testlog) und ihre Schritte mit Pässen, Fails und dem letzten Ergebnis —
 die Problemschritte zuerst. Es bleibt offen und frischt sich bei jedem Schreiben auf.
 
-Die Statistik liest aus der Ergebnis-DB der Ablage (`testergebnisse.sqlite`), und die füllt sich
-mit jedem Schreiben eines Testlogs. Testlogs, die eine ältere Version geschrieben hat, kennt sie
-nicht. **Ältere Testlogs einlesen** nimmt alle Testlogs der Ablage auf, die in der DB fehlen —
+Die Statistik liest aus der Ergebnis-DB der Ablage (`test-results.sqlite`), und die füllt sich
+mit jedem Schreiben eines Testlogs. Die Läufe aus der DB der Tester bis v0.4.0
+(`testergebnisse.sqlite`) übernimmt sie von selbst; Testlogs, die keine der beiden kennt, fehlen. **Ältere Testlogs einlesen** nimmt alle Testlogs der Ablage auf, die in der DB fehlen —
 für alle Listen der Ablage, nur auf diesen Klick, und ohne ein Testlog zu ändern. Danach rechnet
 auch der Nachtest-Indikator mit ihnen.
 

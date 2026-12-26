@@ -68,13 +68,16 @@ namespace
         return n > 0 && n < 32768 ? std::wstring(buffer, n) : std::wstring();
     }
 
-    // The same name as ChannelServer::channelName() in the tester. SICHTTEST_KANAL
-    // replaces it (development and self-test).
+    // The same name as ChannelServer::channelName() in the tester. SICHTTEST_CHANNEL
+    // replaces it (development and self-test); up to v0.4.0 it was SICHTTEST_KANAL.
     std::wstring channelName()
     {
-        std::wstring name = environment(L"SICHTTEST_KANAL");
-        if (!name.empty()) return name;
-        name = L"sichttest-" + environment(L"USERNAME");
+        for (const wchar_t* variable : { L"SICHTTEST_CHANNEL", L"SICHTTEST_KANAL" })
+        {
+            const std::wstring named = environment(variable);
+            if (!named.empty()) return named;
+        }
+        std::wstring name = L"sichttest-" + environment(L"USERNAME");
         for (wchar_t& c : name)
             if (c == L'\\') c = L'_';
         return name;
@@ -109,7 +112,7 @@ namespace
             reason = "und Sichttest.exe liegt nicht unter " + utf8(exe);
             return false;
         }
-        std::wstring commandLine = L"\"" + exe + L"\" --steuerung";
+        std::wstring commandLine = L"\"" + exe + L"\" --control";
         STARTUPINFOW si{};
         si.cb = sizeof si;
         PROCESS_INFORMATION pi{};

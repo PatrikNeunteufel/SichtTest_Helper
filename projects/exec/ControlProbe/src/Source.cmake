@@ -2,8 +2,8 @@
 # Source.cmake for executable src/
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
-# Location: projects/exec/Gegenprobe/src/Source.cmake
-# Target:   Gegenprobe — application without Qt, loads the DLL at run time (self-test)
+# Location: projects/exec/ControlProbe/src/Source.cmake
+# Target:   ControlProbe — application without Qt, loads the DLL at run time (self-test)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}

@@ -42,22 +42,22 @@
     ],
     "executables": [
         {
-            "name": "Gegenprobe",
+            "name": "ControlProbe",
             "description": "Application without Qt for the self-test: loads the DLL at run time and connects to the tester",
             "skip": false,
             "type": "CONSOLE",
-            "path": "projects/exec/Gegenprobe/src",
+            "path": "projects/exec/ControlProbe/src",
             "defines": [ "STS_PRODUKT=\"{version}\"" ],
             "dependencies": [],
             "externals": [],
             "platforms": [ "windows" ]
         },
         {
-            "name": "GegenprobeQt",
+            "name": "ControlProbeQt",
             "description": "Qt application for the self-test: uses sichttest_steuerung_qt.hpp like an application under test",
             "skip": false,
             "type": "CONSOLE",
-            "path": "projects/exec/GegenprobeQt/src",
+            "path": "projects/exec/ControlProbeQt/src",
             "dependencies": [],
             "externals": [ "Qt6" ],
             "platforms": [ "windows" ]
@@ -84,7 +84,7 @@
                   "files": [ "sichttest_steuerung.h", "sichttest_steuerung.hpp", "sichttest_steuerung_qt.hpp" ] },
                 { "to": "bin", "binary_of": "SichttestSteuerung" },
                 { "to": "sichttest", "output_dir_of": "Sichttest", "exclude": [ "*.pdb", "*.ilk", "qsqlibase.dll", "qsqlmimer.dll", "qsqloci.dll", "qsqlodbc.dll", "qsqlpsql.dll" ] },
-                { "to": "werkzeuge", "from": "tools", "files": [ "gewichtung_autoupdate.py", "install_hooks.ps1" ] }
+                { "to": "tools", "from": "tools", "files": [ "weighting_autoupdate.py", "install_hooks.ps1" ] }
             ],
             "version_file": "packaging/VERSION.in"
         }

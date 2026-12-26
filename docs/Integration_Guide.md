@@ -114,7 +114,7 @@ relative to the repository root.
 - `application`: the name from step 1.
 - `start`: the executable and `["--testing"]`, so that the tester can start MyApp itself.
 - `lists`: the folders with your lists, each with its `storage` (for test logs, reports,
-  screenshots and `testergebnisse.sqlite`). Add the storage folders to `.gitignore` if results
+  screenshots and `test-results.sqlite`). Add the storage folders to `.gitignore` if results
   should stay local.
 - `mapping`: only if your JSON lists use the fields `setup.*`, `tab`, `restart`, `sql`, `test_db`,
   `test_db.end`, or if you want link schemes of your own (step 5). Remove it otherwise.
@@ -152,7 +152,7 @@ should be tested again.
   MyApp with `weight`, `changed` and `paths`; steps name their areas in the field `areas` (JSON
   lists). Whoever changes the code updates `changed`; `retest_steps` forces a retest of single
   steps.
-- **Git file:** written by the hook from the package folder `werkzeuge/`; run `install_hooks.ps1`
+- **Git file:** written by the hook from the package folder `tools/`; run `install_hooks.ps1`
   once per clone (needs Python). It is local to the machine — keep it out of Git.
 
 ## 7. Try it

@@ -23,6 +23,22 @@ eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei
   ändern ([Spezifikation §7.2](docs/Specification.de.md#72-die-deutsche-form)). Neue Dateien brauchen einen
   Tester nach v0.4.0. Ein Punkt, dessen Titel mit dem Wort „Prepare“ beginnt, ist jetzt eine Vorbereitung.
   Vorlagen und Beispiele tragen die englische Form; `test-gewichtung.json` heißt dort `test-weighting.json`.
+- **Testlog auf Englisch:** `control`, `states`, `step_actions`, `orphaned`; ausgelöste Aktionen mit
+  `action` und `arguments`; Status `error`, `unknown`, `invalid`, `timeout`, `disconnected`, `skipped`,
+  `cancelled`. Ältere Testlogs lassen sich fortsetzen und ansehen; beim nächsten Schreiben werden sie
+  englisch.
+- **Neue Ergebnis-DB** `test-results.sqlite` mit `test_run` und `test_step`. Die Läufe aus
+  `testergebnisse.sqlite` werden aus ihren Testlogs übernommen; jene Datei wird nur gelesen
+  ([Spezifikation §6.6](docs/Specification.de.md#66-ergebnis-db)). Eine `.gitignore`, die die DB beim
+  Namen nennt, braucht den neuen.
+- **Kommandozeile auf Englisch:** `--check`, `--snapshot`, `--selftest`, `--control` statt `--pruefe`,
+  `--schnapp`, `--selbsttest`, `--steuerung`; nur der letzte wird weiter angenommen. Ein unbekannter Schalter
+  gibt den Aufruf aus und endet mit 2, statt das Fenster zu öffnen.
+- **Paket:** der Ordner `werkzeuge/` heißt `tools/`, der Hook `weighting_autoupdate.py`. Nach dem Wechsel der
+  Version `install_hooks.ps1` erneut aufrufen; es ersetzt die Hooks der früheren.
+- Die DLL liest `SICHTTEST_CHANNEL` und weiterhin `SICHTTEST_KANAL`. Die Einstellungen des Fensters haben
+  englische Namen und werden einmal übernommen. Die Anwendungen für den Selbsttest heißen `ControlProbe` und
+  `ControlProbeQt`.
 - Build: CMakeCraft v0.20.0 (MSVC kompiliert parallel mit `/MP8` und mit `/bigobj`; die Konfiguration `Testing` ist optimiert, mit Asserts und Debug-Info). `CMakeLists.txt` ruft jetzt `project(SichtTest_Helper LANGUAGES NONE)` auf, Pflicht seit v0.13.0. `CMakePresets.json` ist auf dem Stand von v0.20.0: Die Visual-Studio-Presets nennen den Generator `Visual Studio 18 2026` und brauchen CMake ab 4.2. `CMakeCraftBootstrap.cmake` ist die Vorlage aus v0.20.0: Scheitert das Holen, steht die Meldung von git dabei.
 
 ## v0.4.0 — 2026-10-11 · S 1.1 · P 1.1

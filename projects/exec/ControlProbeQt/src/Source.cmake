@@ -2,8 +2,8 @@
 # Source.cmake for executable src/
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
-# Location: projects/exec/GegenprobeQt/src/Source.cmake
-# Target:   GegenprobeQt — Qt application, checks sichttest_steuerung_qt.hpp (self-test)
+# Location: projects/exec/ControlProbeQt/src/Source.cmake
+# Target:   ControlProbeQt — Qt application, checks sichttest_steuerung_qt.hpp (self-test)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}

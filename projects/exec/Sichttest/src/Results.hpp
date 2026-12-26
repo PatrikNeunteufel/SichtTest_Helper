@@ -1,12 +1,14 @@
-// Result DB (specification §6.6): one small SQLite file `testergebnisse.sqlite`
+// Result DB (specification §6.6): one small SQLite file `test-results.sqlite`
 // per storage, into which every run is mirrored each time the test log is
 // written. The test log remains the truth; the DB is the index over all runs and
 // builds — for the statistics and the retest indicator.
 //
-// Tables testlauf, testschritt, protokoll; columns are only added. Two things
-// differ from the original schema: `log_datei` holds the file name without a
-// folder, and `testschritt` has added columns for the build at the verdict and
-// its time.
+// Tables test_run and test_step; columns are only added. `log_file` holds the file
+// name without a folder.
+//
+// Testers up to v0.4.0 keep `testergebnisse.sqlite`. It is only read: whenever a
+// storage is opened, the runs it knows and this DB does not are taken over from
+// their test logs.
 
 #pragma once
 

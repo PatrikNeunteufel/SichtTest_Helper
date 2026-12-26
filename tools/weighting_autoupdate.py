@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # =============================================================================
-# gewichtung_autoupdate.py — git layer of the retest indicator
+# weighting_autoupdate.py — git layer of the retest indicator
 # =============================================================================
 # Part of the tool Sichttest (docs/Specification.md §6.7).
 # The paths come from the project file, not from the script.
@@ -20,7 +20,7 @@
 #                 No weights — they are in the manual file. The file is local to
 #                 the machine and does not belong in the repository (.gitignore).
 #
-# Usage:   python gewichtung_autoupdate.py [REV-RANGE]
+# Usage:   python weighting_autoupdate.py [REV-RANGE]
 #          without an argument = HEAD (one commit). As a hook it never disturbs: exit always 0.
 # =============================================================================
 import fnmatch
@@ -77,7 +77,7 @@ def main() -> int:
         areas = read(manual_path).get("areas", {})
 
         auto = {"_description": "Written automatically (git hook, "
-                                "gewichtung_autoupdate.py): per area the newest "
+                                "weighting_autoupdate.py): per area the newest "
                                 "commit that touched its paths patterns from the "
                                 "manual file. Do not edit; local to the machine.",
                 "areas": {}}

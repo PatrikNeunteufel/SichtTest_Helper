@@ -120,7 +120,7 @@ ab dem Root des Repos.
 - `application`: der Name aus Schritt 1.
 - `start`: die Exe und `["--testing"]`, damit der Tester MyApp selbst starten kann.
 - `lists`: die Ordner mit den Listen, je mit ihrer Ablage `storage` (für Testlogs, Reports, Screenshots
-  und `testergebnisse.sqlite`). Die Ablagen in `.gitignore` aufnehmen, wenn Ergebnisse lokal
+  und `test-results.sqlite`). Die Ablagen in `.gitignore` aufnehmen, wenn Ergebnisse lokal
   bleiben sollen.
 - `mapping`: nur, wenn die JSON-Listen die Felder `setup.*`, `tab`, `restart`, `sql`, `test_db`,
   `test_db.end` benutzen oder eigene Link-Schemata gewünscht sind (Schritt 5). Sonst weglassen.
@@ -159,7 +159,7 @@ wieder zu prüfen ist.
   von MyApp mit `weight`, `changed` und `paths`; Schritte nennen ihre Bereiche im Feld `areas`
   (JSON-Listen). Wer den Code ändert, zieht `changed` nach; `retest_steps` erzwingt den Nachtest
   einzelner Schritte.
-- **git-Datei:** schreibt der Hook aus dem Paketordner `werkzeuge/`; `install_hooks.ps1` einmal je
+- **git-Datei:** schreibt der Hook aus dem Paketordner `tools/`; `install_hooks.ps1` einmal je
   Klon aufrufen (braucht Python). Sie ist rechnerlokal — nicht versionieren.
 
 ## 7. Ausprobieren

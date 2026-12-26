@@ -121,13 +121,13 @@ namespace sichttest
             return re.match(title).hasMatch();
         }
 
-        // Bring the actions of a JSON list to the form the tester works with and the test log
-        // carries. Only the keys of the entry itself: the arguments belong to the application.
+        // Bring actions — of a JSON list or a test log — to the English form. Only the keys of the
+        // entry itself: the arguments belong to the application.
         QJsonArray readActions(const QJsonValue& list)
         {
-            struct Name { const char* file; const char* here; };
-            static constexpr Name names[] = { { "action", "aktion" }, { "arguments", "mit" },
-                                              { "timeout", "frist" }, { "when", "wenn" } };
+            struct Name { const char* german; const char* english; };
+            static constexpr Name names[] = { { "aktion", "action" }, { "mit", "arguments" },
+                                              { "frist", "timeout" }, { "wenn", "when" } };
             QJsonArray out;
             const QJsonArray actions = list.toArray();
             for (const QJsonValue& v : actions)
@@ -135,12 +135,79 @@ namespace sichttest
                 QJsonObject a = v.toObject();
                 for (const Name& n : names)
                 {
-                    const QJsonValue value = a.take(QLatin1String(n.file));
-                    if (!value.isUndefined()) a.insert(QLatin1String(n.here), value);
+                    const QJsonValue value = a.take(QLatin1String(n.german));
+                    if (!value.isUndefined() && !a.contains(QLatin1String(n.english)))
+                        a.insert(QLatin1String(n.english), value);
                 }
                 out.append(a);
             }
             return out;
+        }
+
+        // Triggered actions of a test log: as above, plus the status.
+        QJsonArray readTriggered(const QJsonValue& list)
+        {
+            QJsonArray out = readActions(list);
+            for (int n = 0; n < out.size(); ++n)
+            {
+                QJsonObject a = out.at(n).toObject();
+                const QString status = a.value(QStringLiteral("status")).toString();
+                if (!status.isEmpty()) a.insert(QStringLiteral("status"), englishStatus(status));
+                out.replace(n, a);
+            }
+            return out;
+        }
+
+        void rename(QJsonObject& o, const char* german, const char* english)
+        {
+            const QJsonValue value = o.take(QLatin1String(german));
+            if (!value.isUndefined() && !o.contains(QLatin1String(english))) o.insert(QLatin1String(english), value);
+        }
+
+        // A test log of a tester up to v0.4.0 has German keys, and one that both an older and this
+        // tester wrote has both forms. Everything else in it stays as it is.
+        QJsonObject englishLog(QJsonObject log)
+        {
+            QJsonArray steps = log.value(QStringLiteral("steps")).toArray();
+            for (int n = 0; n < steps.size(); ++n)
+            {
+                QJsonObject s = steps.at(n).toObject();
+                if (s.contains(QStringLiteral("actions")))
+                    s.insert(QStringLiteral("actions"), readTriggered(s.value(QStringLiteral("actions"))));
+                rename(s, "aktionen", "step_actions");
+                rename(s, "verwaist", "orphaned");
+                steps.replace(n, s);
+            }
+            log.insert(QStringLiteral("steps"), steps);
+            if (log.contains(QStringLiteral("teardown_actions")))
+                log.insert(QStringLiteral("teardown_actions"), readTriggered(log.value(QStringLiteral("teardown_actions"))));
+
+            rename(log, "steuerung", "control");
+            QJsonObject control = log.value(QStringLiteral("control")).toObject();
+            if (!control.isEmpty())
+            {
+                rename(control, "anwendung", "application");
+                rename(control, "produkt", "product");
+                rename(control, "grund", "reason");
+                rename(control, "zustand", "state");
+                const QString state = control.value(QStringLiteral("state")).toString();
+                if (state == QLatin1String("verbunden")) control.insert(QStringLiteral("state"), QStringLiteral("connected"));
+                if (state == QLatin1String("getrennt")) control.insert(QStringLiteral("state"), QStringLiteral("disconnected"));
+                if (state == QLatin1String("abgelehnt")) control.insert(QStringLiteral("state"), QStringLiteral("rejected"));
+                log.insert(QStringLiteral("control"), control);
+            }
+
+            rename(log, "zustaende", "states");
+            QJsonObject states = log.value(QStringLiteral("states")).toObject();
+            const QStringList names = states.keys();
+            for (const QString& name : names)
+            {
+                QJsonObject state = states.value(name).toObject();
+                rename(state, "steht", "standing");
+                states.insert(name, state);
+            }
+            if (!states.isEmpty()) log.insert(QStringLiteral("states"), states);
+            return log;
         }
 
         void makePreparation(QJsonObject& s)
@@ -161,11 +228,11 @@ namespace sichttest
             const QJsonObject s = p.steps.at(idx).toObject();
             const QString id = s.value(QStringLiteral("id")).toString();
             trail.append(id);
-            const QJsonArray actions = s.value(QStringLiteral("aktionen")).toArray();
+            const QJsonArray actions = s.value(QStringLiteral("step_actions")).toArray();
             for (const QJsonValue& v : actions)
             {
                 QJsonObject a = v.toObject();
-                const QString name = a.value(QStringLiteral("aktion")).toString();
+                const QString name = a.value(QStringLiteral("action")).toString();
                 if (!name.startsWith(QLatin1Char('@')))
                 {
                     out.append(a);
@@ -182,7 +249,7 @@ namespace sichttest
                     notes->append(target < 0
                         ? QStringLiteral("%1: Verweis %2 nennt eine Kennung, die es in der Liste nicht gibt").arg(id, name)
                         : QStringLiteral("%1: Verweis %2 läuft im Kreis").arg(id, name));
-                a.insert(QStringLiteral("unbekannt"), true);
+                a.insert(QStringLiteral("unknown"), true);
                 out.append(a);
             }
             trail.removeLast();
@@ -230,14 +297,14 @@ namespace sichttest
         }
         if (!loose.isEmpty()) args.insert(QStringLiteral("wert"), loose.join(QLatin1Char(' ')));
         QJsonObject a;
-        a.insert(QStringLiteral("aktion"), parts.first().text);
-        a.insert(QStringLiteral("mit"), args);
+        a.insert(QStringLiteral("action"), parts.first().text);
+        a.insert(QStringLiteral("arguments"), args);
         return a;
     }
 
     bool isOrphaned(const QJsonObject& stepAt)
     {
-        return stepAt.value(QStringLiteral("verwaist")).toBool();
+        return stepAt.value(QStringLiteral("orphaned")).toBool();
     }
 
     bool isPreparation(const QJsonObject& stepAt)
@@ -301,7 +368,7 @@ namespace sichttest
             s.insert(QStringLiteral("result"), resultFromMark(mark));
             s.insert(QStringLiteral("remark"), QString());
             s.insert(QStringLiteral("screenshots"), QJsonArray());
-            if (!actions.isEmpty()) s.insert(QStringLiteral("aktionen"), actions);
+            if (!actions.isEmpty()) s.insert(QStringLiteral("step_actions"), actions);
             if (isPreparationTitle(title)) makePreparation(s);
             p.steps.append(s);
         };
@@ -392,9 +459,9 @@ namespace sichttest
                 if (isResumedKey(k)) args.insert(QStringLiteral("fortgesetzt"), false);
                 else args.insert(k, value(k));
             }
-            QJsonObject a{ { QStringLiteral("aktion"), action }, { QStringLiteral("mit"), args },
-                           { QStringLiteral("text"), text }, { QStringLiteral("feld"), QLatin1String(field) } };
-            if (!condition.isEmpty()) a.insert(QStringLiteral("wenn"), condition);
+            QJsonObject a{ { QStringLiteral("action"), action }, { QStringLiteral("arguments"), args },
+                           { QStringLiteral("text"), text }, { QStringLiteral("field"), QLatin1String(field) } };
+            if (!condition.isEmpty()) a.insert(QStringLiteral("when"), condition);
             return a;
         };
 
@@ -443,7 +510,7 @@ namespace sichttest
             s.insert(QStringLiteral("text"), texts.join(QLatin1Char('\n')));
             s.insert(QStringLiteral("remark"), QString());
             s.insert(QStringLiteral("screenshots"), QJsonArray());
-            s.insert(QStringLiteral("aktionen"), preparation);
+            s.insert(QStringLiteral("step_actions"), preparation);
             makePreparation(s);
             p.steps.append(s);
         }
@@ -454,10 +521,11 @@ namespace sichttest
             QJsonObject s = v.toObject();
             if (isPreparation(s)) makePreparation(s);
             // "tab" and "restart": an action if there is a mapping, otherwise only shown.
-            // In a list "actions" are the actions of the step; in the test log the triggered ones.
+            // In a list "actions" are the actions of the step; in the test log those are
+            // "step_actions", and "actions" the triggered ones.
             QJsonArray actions = readActions(pick(s, "actions", "aktionen"));
             s.remove(QStringLiteral("actions"));
-            s.remove(QStringLiteral("aktionen"));
+            s.remove(QLatin1String("aktionen"));
             const QString tab = s.value(QStringLiteral("tab")).toString();
             if (!tab.isEmpty())
             {
@@ -471,7 +539,7 @@ namespace sichttest
                                             [](const QString&) { return QJsonValue(); });
                 if (!a.isEmpty()) actions.append(a);
             }
-            if (!actions.isEmpty()) s.insert(QStringLiteral("aktionen"), actions);
+            if (!actions.isEmpty()) s.insert(QStringLiteral("step_actions"), actions);
             if (!s.contains(QStringLiteral("result")))
                 s.insert(QStringLiteral("result"), QStringLiteral("open"));
             if (!s.contains(QStringLiteral("remark")))
@@ -515,8 +583,9 @@ namespace sichttest
         return p;
     }
 
-    void adoptRun(Protocol& protocol, const QJsonObject& log)
+    void adoptRun(Protocol& protocol, const QJsonObject& written)
     {
+        const QJsonObject log = englishLog(written);
         QHash<QString, QJsonObject> old;
         const QJsonArray steps = log.value(QStringLiteral("steps")).toArray();
         for (const QJsonValue& v : steps)
@@ -564,15 +633,15 @@ namespace sichttest
             if (!verdict && !evidence) continue;
             if (r.isEmpty() || r == QLatin1String("prep")) s.insert(QStringLiteral("result"), QStringLiteral("open"));
             stampBuild(s);
-            s.remove(QStringLiteral("aktionen"));
+            s.remove(QStringLiteral("step_actions"));
             s.remove(QStringLiteral("kind"));
-            s.insert(QStringLiteral("verwaist"), true);
+            s.insert(QStringLiteral("orphaned"), true);
             s.insert(QStringLiteral("section"), QStringLiteral("Nicht mehr in der Liste"));
             protocol.steps.append(s);
         }
-        protocol.states = log.value(QStringLiteral("zustaende")).toObject();
+        protocol.states = log.value(QStringLiteral("states")).toObject();
         protocol.teardownLog = log.value(QStringLiteral("teardown_actions")).toArray();
-        protocol.control = log.value(QStringLiteral("steuerung")).toObject();
+        protocol.control = log.value(QStringLiteral("control")).toObject();
         protocol.build = log.value(QStringLiteral("build")).toObject();
         const QJsonValue active = log.value(QStringLiteral("test_db")).toObject().value(QStringLiteral("active"));
         if (!active.isUndefined() && !protocol.testDb.isEmpty())
@@ -687,8 +756,8 @@ namespace sichttest
         if (!protocol.testDb.isEmpty()) log.insert(QStringLiteral("test_db"), protocol.testDb);
         if (!protocol.teardownLog.isEmpty())
             log.insert(QStringLiteral("teardown_actions"), protocol.teardownLog);
-        if (!protocol.control.isEmpty()) log.insert(QStringLiteral("steuerung"), protocol.control);
-        if (!protocol.states.isEmpty()) log.insert(QStringLiteral("zustaende"), protocol.states);
+        if (!protocol.control.isEmpty()) log.insert(QStringLiteral("control"), protocol.control);
+        if (!protocol.states.isEmpty()) log.insert(QStringLiteral("states"), protocol.states);
         return log;
     }
 

@@ -230,7 +230,7 @@ Fassung (neue Aufrufe) nachtragen.
   sich wieder, der Lauf geht beim selben Schritt weiter, ohne dass der Tester etwas über den
   Neustart wissen muss.
 - **Beenden:** Verabschiedet sich die Anwendung geordnet (`tschuess`) und hat sie den Tester
-  gestartet (`--steuerung`), zeigt der Tester unter der Statuszeile „Die Anwendung … wurde
+  gestartet (`--control`), zeigt der Tester unter der Statuszeile „Die Anwendung … wurde
   beendet“ mit dem Knopf **Tester beenden**. Er schließt nicht von selbst und fragt nicht modal;
   verbindet sich die Anwendung wieder, verschwindet der Hinweis. Kein Hinweis bei einem Abriss,
   nach einer Aktion mit `STS_BEENDET_ANWENDUNG` und bei einem von Hand gestarteten Tester. Beendet
@@ -242,7 +242,8 @@ Fassung (neue Aufrufe) nachtragen.
 
 1. Anwendung lädt die DLL (§8), meldet ihre Aktionen an, ruft `sts_verbinde()`.
 2. Die DLL sucht den Kanal des Testers. Lauscht keiner, startet sie `Sichttest.exe` (Suchregel
-   §7.1) mit `--steuerung` und versucht es bis zu 10 s erneut.
+   §7.1) mit `--control` (bis v0.4.0 `--steuerung`, das der Tester weiter annimmt) und versucht es
+   bis zu 10 s erneut.
 3. `hallo` → `willkommen` (oder `abgelehnt`). Aus `hallo` kennt der Tester den Pfad der Exe; von
    dort findet er die Projektdatei (§7) und öffnet deren Listen. Danach Aufrufe.
 
@@ -259,9 +260,10 @@ ohne Steuerung. Die DLL benutzt die Windows-API direkt; der Tester benutzt `QLoc
 Windows dieselbe Pipe). Andere Plattformen: §10, D3.
 
 Zwei Umgebungsvariablen liest **nur die DLL**, beide für Entwicklung und Selbsttest:
-`SICHTTEST_KANAL` ersetzt den Namen der Pipe, `SICHTTEST_EXE` den Pfad des Testers, den die DLL
-startet (sonst `<Ordner der DLL>\sichttest\Sichttest.exe`, §7.1). Der Tester selbst liest keine von
-beiden; er lauscht immer auf `sichttest-<Benutzer>`.
+`SICHTTEST_CHANNEL` ersetzt den Namen der Pipe, `SICHTTEST_EXE` den Pfad des Testers, den die DLL
+startet (sonst `<Ordner der DLL>\sichttest\Sichttest.exe`, §7.1). Ist `SICHTTEST_CHANNEL` nicht gesetzt,
+liest die DLL noch den früheren Namen `SICHTTEST_KANAL`. Der Tester selbst liest keine von beiden; er
+lauscht immer auf `sichttest-<Benutzer>`.
 
 **Rahmen:** 4 Byte Länge (little endian) + ein JSON-Objekt in UTF-8. Die DLL bringt dafür einen
 eigenen kleinen JSON-Leser mit; die Argumente einer Aktion reicht sie ungeprüft als Text weiter.
@@ -327,9 +329,9 @@ hinter dem Tester. Nach vorn holen muss sich die Anwendung selbst.
   - Gegenstelle **neuer** als der Tester (große Fassung): `abgelehnt` mit dem Hinweis, den Tester
     zu erneuern. Der Lauf geht ohne Steuerung weiter.
 - **In keinem Fall hält eine Unverträglichkeit den Lauf an.** Sie steht sichtbar in der
-  Statuszeile des Testers und im Testlog (`steuerung: { anwendung, version, produkt, p, s, zustand }`).
-  `zustand` ist `verbunden` oder `getrennt` — dann bleiben die Angaben der zuletzt verbundenen
-  Anwendung stehen — oder `abgelehnt`; dann trägt der Block statt der Angaben den `grund`. Er
+  Statuszeile des Testers und im Testlog (`control: { application, version, product, p, s, state }`).
+  `state` ist `connected` (verbunden) oder `disconnected` (getrennt) — dann bleiben die Angaben der zuletzt verbundenen
+  Anwendung stehen — oder `rejected` (abgelehnt); dann trägt der Block statt der Angaben `reason` (Grund). Er
   nennt die Anwendung der Liste. Hat sich in einem Lauf nie eine Anwendung gemeldet, fehlt er.
 
 Die **Aktionen** tragen keine eigene Nummer von dieser Seite: ihre Namen gehören der Anwendung,
@@ -410,8 +412,8 @@ er sie an, wenn der Lauf eine Bewertung trägt **oder in dieser Sitzung eine Akt
 Vorbereitung mit `ok` gelaufen ist** (sonst bliebe stehen, was die Vorbereitung hergestellt hat);
 läuft die Vorbereitung nach einer Nachbereitung erneut, wird die Nachbereitung wieder fällig. Im
 Testlog stehen ihre ausgelösten Aktionen an der Wurzel unter `teardown_actions`, in derselben Form
-wie `actions[]` eines Schritts. (In einer Liste sind `actions` die Aktionen des Schritts, im Testlog
-die ausgelösten.)
+wie `actions[]` eines Schritts. (In einer Liste sind `actions` die Aktionen des Schritts; im Testlog
+heißen sie `step_actions`, und `actions` sind die ausgelösten.)
 
 **`when` und die Zustände der Anwendung** (§3): eine Aktion der Nachbereitung kann mit
 `"when": "<zustand>"` nennen, wofür sie da ist — `{ "action": "testdb_abbauen", "when":
@@ -423,7 +425,7 @@ dem die offene Liste eine Nachbereitung hat, zeigt der Tester es als Zeile unter
 ausführen** —, sofort nach dem Verbinden und ohne Dialog; beim Schließen bietet er sie dann in
 jedem Fall an. Trägt ein Lauf schon eine Bewertung, hat er noch offene Schritte und meldet die
 Anwendung den Zustand als abgeräumt, warnt dieselbe Zeile. Das Testlog trägt an der Wurzel
-`zustaende { name: { steht, text } }`: was die Anwendung zuletzt gemeldet hat.
+`states { name: { standing, text } }`: was die Anwendung zuletzt gemeldet hat.
 
 **`{resumed}`**: steht dieser Wert in den Argumenten irgendeiner Aktion — in Markdown
 `action: x lauf={resumed}`, in `preparation`, `actions` oder `teardown` —, ersetzt ihn
@@ -489,8 +491,9 @@ Das Urteil bleibt immer beim Menschen — eine gescheiterte Aktion macht keinen 
 **Mehrere Aktionen an einem Punkt** laufen der Reihe nach, und die Reihe **endet bei der ersten,
 die scheitert**: die folgenden laufen nicht, denn sie bauen meist auf der gescheiterten auf. Der
 Tester nennt die gescheiterte Aktion und zeigt den Handgriff. Status im Testlog: von der Anwendung
-`ok`, `fehler`, `unbekannt`, `ungueltig`; vom Tester `frist` (keine Antwort), `getrennt` (keine
-Verbindung), `ausgelassen` (`nur_erstlauf` beim Fortsetzen) und `abgebrochen` (der Mensch hat bei
+`ok`, `error`, `unknown`, `invalid` (im Protokoll P 1 `fehler`, `unbekannt`, `ungueltig`); vom
+Tester `timeout` (keine Antwort), `disconnected` (keine Verbindung), `skipped` (`nur_erstlauf` beim
+Fortsetzen) und `cancelled` (der Mensch hat bei
 `wartet_auf_mensch` abgebrochen).
 
 ### 6.4 Fortsetzen eines Laufs
@@ -524,7 +527,7 @@ ein Pass vom Juni ein Pass gegen den Build vom Juni, auch wenn der Lauf im Oktob
 
 **Verwaiste Urteile:** Texte, Links, `areas` und die Schrittmenge kommen beim Fortsetzen aus der
 aktuellen Liste. Trägt das Testlog ein Urteil, eine Bemerkung oder Bilder zu einem Schritt, den die
-Liste nicht mehr kennt, bleibt er mit `"verwaist": true` in `steps[]`, steht am Ende unter „Nicht
+Liste nicht mehr kennt, bleibt er mit `"orphaned": true` in `steps[]`, steht am Ende unter „Nicht
 mehr in der Liste“, lässt sich ansehen, nicht bewerten, und zählt weder in der Summe noch im
 Indikator.
 
@@ -545,18 +548,21 @@ werden je Ablage über alle Listen gelesen, damit ein verschobener Schritt seine
 
 ### 6.6 Ergebnis-DB
 
-Je Ablage führt das Werkzeug `testergebnisse.sqlite`, gespiegelt bei jedem Schreiben; **das
-Testlog bleibt die Wahrheit**, die DB ist der Index dazu. Tabellen `testlauf`, `testschritt`,
-`protokoll`. `log_datei` trägt den Dateinamen des Testlogs ohne Ordner. Spalten werden nur
-ergänzt; bisher ergänzt: `testschritt.build_exe`, `testschritt.build_timestamp`,
-`testschritt.rated_at`. Vorbereitungen werden nicht gespiegelt, verwaiste Urteile schon.
+Je Ablage führt das Werkzeug `test-results.sqlite`, gespiegelt bei jedem Schreiben; **das Testlog
+bleibt die Wahrheit**, die DB ist der Index dazu. Die Tabelle `test_run` hat eine Zeile je Lauf
+(`run_id`, `protocol`, `log_file`, Build, Anfang, Ende und Summen), `test_step` eine je Schritt eines
+Laufs (Urteil, Bemerkung, Bilder, Archiv, `build_exe`, `build_timestamp`, `rated_at`). `log_file` ist
+der Dateiname des Testlogs ohne Ordner. Spalten werden nur ergänzt. Vorbereitungen werden nicht
+gespiegelt, verwaiste Urteile schon. Gesucht wird ein Lauf über den Namen ohne Groß-/Kleinschreibung.
 
-- Die DB wird beim ersten Schreiben in einer Ablage angelegt. Öffnet das Werkzeug eine bestehende
-  DB, kürzt es einmalig jede `log_datei` mit Ordner auf den Namen; tragen zwei Zeilen danach
-  denselben (eine Ablage wurde kopiert und weiterbenutzt), bleibt die mit der höheren `lauf_id`,
-  die ältere geht samt ihren Schritten. Gesucht wird ein Lauf über den Namen ohne
-  Groß-/Kleinschreibung. **Das Öffnen einer Ablage kann die DB also ändern** (Umstellung, ergänzte
-  Spalten), nie aber ein Testlog.
+- **Die DB der Tester bis v0.4.0** heißt `testergebnisse.sqlite`. Das Werkzeug liest sie nur; ältere
+  Tester und andere Programme können sie weiter benutzen. Bei jedem Öffnen einer Ablage übernimmt es
+  die Läufe, die jene DB kennt und die eigene nicht — aus ihren Testlogs. Ein Lauf, dessen Testlog
+  fehlt, bleibt nur in der alten DB.
+- Angelegt wird die DB beim ersten Schreiben in einer Ablage, oder beim ersten Lesen, wenn es eine
+  ältere gibt. **Das Öffnen einer Ablage kann also in die DB schreiben**, nie aber in ein Testlog.
+- Setzt ein älterer Tester einen Lauf fort, der schon in `test-results.sqlite` steht, zieht die Zeile
+  mit dem nächsten Schreiben dieses Werkzeugs nach.
 - Ein Fehler der DB hält nichts an; er steht einmal im Fenster.
 - **Ältere Testlogs einlesen** spiegelt alle `*.testlog.json` der Ablage, deren Name die DB nicht
   kennt — über alle Listen der Ablage, **nur auf diesen Klick**, nie beim Öffnen einer Liste, und
@@ -600,7 +606,7 @@ Datum oder ein ISO-Zeitstempel; `paths` sind Muster (wie `fnmatch`) für die git
 der Reihenfolge der Liste verschmolzen: `areas` und `retest_steps` je Schlüssel, alles andere
 überschrieben. Eine genannte Datei, die fehlt, wird still übergangen.
 
-**Der Hook** `werkzeuge/gewichtung_autoupdate.py` (in diesem Repo `tools/`; post-commit und
+**Der Hook** `tools/weighting_autoupdate.py` (post-commit und
 post-merge, eingerichtet von `install_hooks.ps1`, braucht Python) nimmt `manual[i]` als Quelle der
 Muster und schreibt `git[i]`; fehlt `git[i]`, schreibt er für `manual[i]` nichts. Er endet immer mit
 0.
@@ -711,8 +717,9 @@ die Entwicklung am Werkzeug) → `<Ordner der DLL>\sichttest\Sichttest.exe` (§1
 
 ### 7.2 Die deutsche Form
 
-Bis v0.4.0 trugen die Projektdatei (`schema` 1) und die Listen deutsche Namen. Der Tester liest sie
-weiter; **bestehende Dateien müssen sich nicht ändern**. Tester bis v0.4.0 lesen nur die deutsche Form.
+Bis v0.4.0 trugen die Projektdatei (`schema` 1), die Listen und das Testlog deutsche Namen. Der Tester
+liest sie weiter; **bestehende Dateien müssen sich nicht ändern**. Tester bis v0.4.0 lesen Projektdatei
+und Listen nur in der deutschen Form.
 
 | Heute | Wird weiter gelesen |
 |---|---|
@@ -723,6 +730,11 @@ weiter; **bestehende Dateien müssen sich nicht ändern**. Tester bis v0.4.0 les
 | JSON-Liste: `application`, `preparation`, `teardown`, `actions` | `anwendung`, `vorbereitung`, `nachbereitung`, `aktionen` |
 | Aktion: `action`, `arguments`, `timeout`, `when`; Wert `{resumed}` | `aktion`, `mit`, `frist`, `wenn`; `{fortgesetzt}` |
 | Markdown: `**Application:**`, `` `action: …` ``, Titel **Prepare** | `**Anwendung:**`, `` `aktion: …` ``, Titel **Vorbereiten** |
+| Testlog: `control { application, product, state, reason }`, `states { … { standing } }` | `steuerung { anwendung, produkt, zustand, grund }`, `zustaende { … { steht } }` |
+| Testlog, Schritt: `step_actions`, `orphaned` | `aktionen`, `verwaist` |
+| Testlog, ausgelöste Aktion: `action`, `arguments` | `aktion`, `mit` |
+| Status: `error`, `unknown`, `invalid`, `timeout`, `disconnected`, `skipped`, `cancelled` | `fehler`, `unbekannt`, `ungueltig`, `frist`, `getrennt`, `ausgelassen`, `abgebrochen` |
+| `control.state`: `connected`, `disconnected`, `rejected` | `verbunden`, `getrennt`, `abgelehnt` |
 
 - Der Tester entscheidet Schlüssel für Schlüssel, nicht nach `schema`; stehen beide in einer Datei, gilt
   der englische.
@@ -731,6 +743,10 @@ weiter; **bestehende Dateien müssen sich nicht ändern**. Tester bis v0.4.0 les
 - Eine Liste behält ihre Läufe, wenn sie von `X.testprotokoll.json` in `X.testprotocol.json` umbenannt
   wird. Umbenennen, nicht kopieren: zwei Listen gleichen Namens teilen sich ihre Läufe.
 - Beide Formen führen zum selben Testlog.
+- Ein Testlog in der deutschen Form lässt sich fortsetzen und ansehen wie jedes andere. Es wird erst
+  beim nächsten Schreiben englisch; die Argumente seiner Aktionen bleiben, wie sie gesendet wurden.
+  Tester bis v0.4.0 können ein englisches Testlog fortsetzen — Urteile, Bemerkungen und Bilder haben
+  in beiden dieselben Schlüssel —, sehen aber `control`, `states` und `orphaned` nicht.
 
 ## 8. Laden nur bei `--testing`
 
@@ -775,7 +791,7 @@ sichttest-vX.Y.Z-win64/
 ├── include/    sichttest_steuerung.h · sichttest_steuerung.hpp · sichttest_steuerung_qt.hpp
 ├── bin/        SichttestSteuerung1.dll
 ├── sichttest/  Sichttest.exe mit seinem Qt
-├── werkzeuge/  gewichtung_autoupdate.py, install_hooks.ps1 (Nachtest-Indikator)
+├── tools/  weighting_autoupdate.py, install_hooks.ps1 (Nachtest-Indikator)
 └── VERSION     drei Zeilen: produkt=0.4.0 · s=1.1 · p=1 (von P nur die große Fassung)
 ```
 

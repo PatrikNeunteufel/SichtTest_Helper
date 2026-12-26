@@ -36,11 +36,11 @@ namespace sichttest
             qint64 pid = 0;
             int p = 0;             // chosen major version of P
             QJsonArray actions;   // per action: name, beschreibung, parameter, schalter[]
-            QJsonObject states; // P 1.1: per reported state name -> { steht, text }
+            QJsonObject states; // P 1.1: per reported state name -> { standing, text }
         };
 
         // status: ok, fehler, unbekannt, ungueltig (from the application) —
-        //         frist, getrennt (from the tester)
+        //         timeout, disconnected (from the tester)
         using Done = std::function<void(const QString& status, const QString& text)>;
 
         AppControl();
@@ -107,7 +107,7 @@ namespace sichttest
         ChannelServer m_channel;
     };
 
-    // Part of --selbsttest: starts the probe (without Qt), which loads the DLL and
+    // Part of --selftest: starts the probe (without Qt), which loads the DLL and
     // reports as an application. Returns the number of failed checks.
     int selfTestControl(QTextStream& out);
 

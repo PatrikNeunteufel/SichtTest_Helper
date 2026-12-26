@@ -30,14 +30,14 @@ namespace sichttest
         QString    description;
         QString    exe;        // read from the description, can be empty
         QJsonArray steps;   // id, section, title, text, result, remark, screenshots;
-                               // plus kind ("prep" = preparation, without a verdict), aktionen[]
+                               // plus kind ("prep" = preparation, without a verdict), step_actions[]
                                // (from the list) and actions[] (what was triggered in the run)
         QString    application;  // name the application reports itself with; empty = the only one connected
         QJsonArray teardown; // actions for the end of the run (JSON only)
         QJsonArray teardownLog; // which of them were triggered in the run (test log: teardown_actions)
-        QJsonObject control; // application and DLL of the run (test log: steuerung, specification §5)
+        QJsonObject control; // application and DLL of the run (specification §5)
         QJsonObject build;     // exe the run was made against: exe, exe_timestamp (ISO) (test log: build)
-        QJsonObject states; // what the application reported last: name -> { steht, text } (test log: zustaende)
+        QJsonObject states; // what the application reported last: name -> { standing, text }
         QJsonObject setup;     // fields of the JSON format (§6.2) as they are in the list; they go into
         QJsonObject testDb;    // the test log unchanged (test_db.active stays from an old run)
         QStringList notes;  // noticed while loading: reference to an unknown id, circular reference
@@ -58,8 +58,8 @@ namespace sichttest
     Protocol fromJsonObject(const QJsonObject& root_, const QString& path);
 
     // --- Actions (specification §6) -----------------------------------------
-    // After loading, an action is an object { "aktion": name, "mit": { key: value }, "text"?,
-    // "frist"? } whatever form the list has; the test log carries it like this.
+    // After loading, an action is an object { "action": name, "arguments": { key: value }, "text"?,
+    // "timeout"? } whatever form the list has; the test log carries it like this.
     // A name with @ in front refers to the actions of the item with this id.
 
     // Read the content of a code piece `action: <name> [value] [key=value …]` (without
@@ -72,7 +72,7 @@ namespace sichttest
     // test log but does not count and cannot be given anew.
     bool isOrphaned(const QJsonObject& stepAt);
     // Actions of an item, references resolved. What cannot be resolved is in the row with
-    // "unbekannt": true and is treated like an unknown action.
+    // "unknown": true and is treated like an unknown action.
     QJsonArray actionsOf(const Protocol& protocol, int idx, QStringList* notes = nullptr);
     // Preparation that belongs to an item: the one of its section, otherwise the one of the
     // whole list (before the first section). -1 = none.

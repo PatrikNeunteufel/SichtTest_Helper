@@ -1,18 +1,18 @@
-// Gegenprobe (probe) — small application without Qt. It loads the DLL the way an
+// ControlProbe — small application without Qt. It loads the DLL the way an
 // application under test does (specification §8): at run time, with the full path,
 // without being linked against it. The self-test of Sichttest.exe starts it.
 //
-// Usage:   Gegenprobe <dll> <scenario>
-//            lokal      checks without a tester (versions, rejection by S, no tester)
-//            anwendung  registers actions and runs until the tester calls "ende"
-//            kopf       like anwendung, but through sichttest_steuerung.hpp
+// Usage:   ControlProbe <dll> <scenario>
+//            local      checks without a tester (versions, rejection by S, no tester)
+//            application registers actions and runs until the tester calls "ende"
+//            header     like application, but through sichttest_steuerung.hpp
 //            start      only connects — the DLL starts the tester if nobody listens
-//            abschied   application with S 1.0, waits for the end of the tester
-//            kurz       reports states and ends at once
+//            farewell   application with S 1.0, waits for the end of the tester
+//            brief      reports states and ends at once
 //          Exit = failed checks; 100 = DLL not loaded,
 //          101 = wrong usage, 102 = an entry point is missing in the DLL
 //
-// The channel comes from SICHTTEST_KANAL, the tester from SICHTTEST_EXE (the DLL reads both).
+// The channel comes from SICHTTEST_CHANNEL, the tester from SICHTTEST_EXE (the DLL reads both).
 
 #include <sichttest_steuerung.hpp>
 
@@ -145,11 +145,11 @@ namespace
         k.groesse = sizeof k;
         k.s_major = STS_S_MAJOR;
         k.s_minor = STS_S_MINOR;
-        k.anwendung = "Gegenprobe";
+        k.anwendung = "ControlProbe";
         k.version = "1.2.3";
         // For the self-test: name a project file explicitly (§7).
         static char project[1024];
-        const DWORD n = GetEnvironmentVariableA("GEGENPROBE_PROJEKT", project, sizeof project);
+        const DWORD n = GetEnvironmentVariableA("CONTROLPROBE_PROJECT", project, sizeof project);
         if (n > 0 && n < sizeof project) k.projekt_datei = project;
         return k;
     }
@@ -202,7 +202,7 @@ namespace
         d.schliesse(g_session);
     }
 
-    void anwendung()
+    void application()
     {
         const sts_konfig k = config();
         if (d.oeffne(&k, &g_session) != STS_OK) { check(false, "sts_oeffne"); return; }
@@ -214,7 +214,7 @@ namespace
         good = good && melde("pumpt", "Ruft sts_pumpe() im Rückruf", "", 0, pumps) == STS_OK;
         good = good && melde("meldet", "Schickt eine Meldung", "", 0, reports) == STS_OK;
         good = good && melde("spaet", "Meldet eine weitere Aktion an", "", 0, late) == STS_OK;
-        good = good && melde("ende", "Beendet die Gegenprobe", "", STS_BEENDET_ANWENDUNG, quit) == STS_OK;
+        good = good && melde("ende", "Beendet ControlProbe", "", STS_BEENDET_ANWENDUNG, quit) == STS_OK;
         good = good && melde("stellt_her", "Meldet den Zustand probe als stehend", "beliebig", 0, establishes) == STS_OK;
         good = good && melde("raeumt", "Meldet den Zustand probe als abgeräumt", "", 0, clears) == STS_OK;
         check(good, "zehn Aktionen angemeldet");
@@ -245,12 +245,12 @@ namespace
     void header(const wchar_t* dllPath)
     {
         std::string reason;
-        check(!sichttest::Sitzung::lade("GegenprobeKopf", "1.2.3", &reason, L"C:\\gibt\\es\\nicht.dll")
+        check(!sichttest::Sitzung::lade("ControlProbeHeader", "1.2.3", &reason, L"C:\\gibt\\es\\nicht.dll")
                && !reason.empty(),
                "Kopf: eine fehlende DLL liefert leer, mit Klartext");
         std::printf("info %s\n", reason.c_str());
 
-        const std::unique_ptr<sichttest::Sitzung> s = sichttest::Sitzung::lade("GegenprobeKopf", "1.2.3", &reason, dllPath);
+        const std::unique_ptr<sichttest::Sitzung> s = sichttest::Sitzung::lade("ControlProbeHeader", "1.2.3", &reason, dllPath);
         check(s != nullptr, "Kopf: DLL geladen, Sitzung angelegt");
         if (!s) return;
         const sichttest::Fassung f = s->fassung();
@@ -263,7 +263,7 @@ namespace
                              [](const char* arguments) { return sichttest::ok(arguments); });
         good = good && s->aktion("wirft", "Wirft eine Ausnahme", "",
                                [](const char*) -> sichttest::Ergebnis { throw std::runtime_error("absichtlich"); });
-        good = good && s->aktion("ende", "Beendet die Gegenprobe", "",
+        good = good && s->aktion("ende", "Beendet ControlProbe", "",
                                [&finished](const char*) { finished = true; return sichttest::ok(); },
                                STS_BEENDET_ANWENDUNG);
         check(good, "Kopf: drei Aktionen als Lambdas angemeldet");
@@ -316,12 +316,12 @@ namespace
         d.verbinde(g_session);
         const ULONGLONG until = GetTickCount64() + 15000;
         while (d.zustand(g_session) == STS_VERBINDET && GetTickCount64() < until) Sleep(20);
-        check(d.zustand(g_session) == STS_VERBUNDEN, "kurz: verbunden");
+        check(d.zustand(g_session) == STS_VERBUNDEN, "brief: verbunden");
         Sleep(400);   // from here on the tester no longer reads
         bool good = d.melde_zustand(g_session, "probe", 1, "eins") == STS_OK;
         good = good && d.melde_zustand(g_session, "probe", 0, "zwei") == STS_OK;
         good = good && d.melde_zustand(g_session, "probe", 1, "drei") == STS_OK;
-        check(good, "kurz: drei Zustände geschickt, dann Ende");
+        check(good, "brief: drei Zustände geschickt, dann Ende");
         d.schliesse(g_session);
     }
 
@@ -344,7 +344,7 @@ int main()
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
     if (!argv || argc < 3)
     {
-        std::fputs("Aufruf: Gegenprobe <dll> lokal|anwendung|kopf|start|abschied|kurz\n", stderr);
+        std::fputs("Aufruf: ControlProbe <dll> local|application|header|start|farewell|brief\n", stderr);
         return 101;
     }
 
@@ -373,12 +373,12 @@ int main()
 
     g_wake = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     const std::wstring scenario = argv[2];
-    if (scenario == L"lokal") local();
-    else if (scenario == L"anwendung") anwendung();
-    else if (scenario == L"kopf") header(argv[1]);
+    if (scenario == L"local") local();
+    else if (scenario == L"application") application();
+    else if (scenario == L"header") header(argv[1]);
     else if (scenario == L"start") start();
-    else if (scenario == L"abschied") goodbye();
-    else if (scenario == L"kurz") brief();
+    else if (scenario == L"farewell") goodbye();
+    else if (scenario == L"brief") brief();
     else return 101;
 
     std::fflush(stdout);

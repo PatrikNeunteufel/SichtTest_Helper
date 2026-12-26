@@ -5,16 +5,17 @@
 > **Binding.** This document specifies how the tool `Sichttest.exe` drives an application under
 > test: the C interface **S** of the DLL, the protocol **P** between DLL and tool, the version
 > rules, the list formats, the project file, loading and the package. It describes product version
-> **v0.4.0**, interface **S 1.1** and protocol **P 1.1**, plus what the changelog lists as unreleased. The German translation
-> ([Specification.de.md](Specification.de.md)) follows this text; where they differ, the English
-> text applies.
+> **v0.4.0**, interface **S 1.1** and protocol **P 1.1**, plus what the changelog lists as
+> unreleased. The German translation ([Specification.de.md](Specification.de.md)) follows this
+> text; where they differ, the English text applies.
 >
 > How to integrate an application step by step: [Integration_Guide.md](Integration_Guide.md).
 > Templates: [templates/](../templates/). What each version added: [CHANGELOG.md](../CHANGELOG.md).
 >
-> Identifiers of the interface, the protocol and the test log are German (`sts_melde_aktion`,
-> `aufruf`, `zustaende`, …); they are part of the contract and are quoted as they are. Lists and
-> project file are English; their earlier German form is still read (§7.2). The [glossary](#glossary) gives their meaning.
+> Identifiers of the interface and the protocol are German (`sts_melde_aktion`, `aufruf`, …); they
+> are part of the contract and are quoted as they are, the [glossary](#glossary) gives their
+> meaning. Lists, project file and test log are English; their earlier German form is still read
+> (§7.2).
 
 ## 1. Principles
 
@@ -230,7 +231,7 @@ version (new calls).
   again, and the run continues at the same step, without the tester having to know anything about
   the restart.
 - **Ending:** if the application says goodbye in order (`tschuess`) and it started the tester
-  (`--steuerung`), the tester shows below the status line “Die Anwendung … wurde beendet” (the
+  (`--control`), the tester shows below the status line “Die Anwendung … wurde beendet” (the
   application … has exited) with the button **Tester beenden** (close tester). It does not close by
   itself and does not ask modally; if the application connects again, the notice disappears. No
   notice after a lost connection, after an action with `STS_BEENDET_ANWENDUNG`, and for a tester
@@ -243,7 +244,8 @@ version (new calls).
 
 1. The application loads the DLL (§8), registers its actions, calls `sts_verbinde()`.
 2. The DLL looks for the tester's channel. If none is listening, it starts `Sichttest.exe`
-   (search rule §7.1) with `--steuerung` and retries for up to 10 s.
+   (search rule §7.1) with `--control` (up to v0.4.0 `--steuerung`, which the tester still accepts)
+   and retries for up to 10 s.
 3. `hallo` → `willkommen` (or `abgelehnt`). From `hallo` the tester knows the path of the
    executable; from there it finds the project file (§7) and opens its lists. Then calls follow.
 
@@ -259,8 +261,9 @@ does not listen, says so in its status line and works without control. The DLL u
 API directly; the tester uses `QLocalServer` (on Windows the same pipe). Other platforms: §10, D3.
 
 Two environment variables are read **only by the DLL**, both for development and the self-test:
-`SICHTTEST_KANAL` replaces the name of the pipe, `SICHTTEST_EXE` the path of the tester the DLL
-starts (otherwise `<folder of the DLL>\sichttest\Sichttest.exe`, §7.1). The tester itself reads
+`SICHTTEST_CHANNEL` replaces the name of the pipe, `SICHTTEST_EXE` the path of the tester the DLL
+starts (otherwise `<folder of the DLL>\sichttest\Sichttest.exe`, §7.1). The DLL still reads the
+earlier name `SICHTTEST_KANAL` if `SICHTTEST_CHANNEL` is not set. The tester itself reads
 neither; it always listens on `sichttest-<user>`.
 
 **Frame:** 4 bytes of length (little endian) + one JSON object in UTF-8. The DLL brings its own
@@ -327,10 +330,9 @@ stay behind the tester. Bringing itself to the front is the application's job.
   - Peer **newer** than the tester (major version): `abgelehnt` with the advice to update the
     tester. The run continues without control.
 - **In no case does an incompatibility stop the run.** It shows in the tester's status line and in
-  the test log (`steuerung: { anwendung, version, produkt, p, s, zustand }`). `zustand` is
-  `verbunden` (connected) or `getrennt` (disconnected) — then the details of the application
-  connected last remain — or `abgelehnt` (rejected); then the block carries `grund` (reason)
-  instead of the details. It names the application of the list. If no application ever connected
+  the test log (`control: { application, version, product, p, s, state }`). `state` is
+  `connected` or `disconnected` — then the details of the application connected last remain — or
+  `rejected`; then the block carries `reason` instead of the details. It names the application of the list. If no application ever connected
   during a run, the block is missing.
 
 **Actions** carry no number of their own on this side: their names belong to the application, and
@@ -410,7 +412,8 @@ offers them if the run carries a verdict **or an action of the preparation has r
 this session** (otherwise what the preparation set up would be left standing); if the preparation
 runs again after a teardown, the teardown becomes due again. In the test log the triggered
 actions are recorded at the root under `teardown_actions`, in the same form as `actions[]` of a
-step. (In a list `actions` are the actions of the step, in the test log the triggered ones.)
+step. (In a list `actions` are the actions of the step; in the test log those are `step_actions`,
+and `actions` are the triggered ones.)
 
 **`when` and the states of the application** (§3): a teardown action can name with
 `"when": "<state>"` what it is for — `{ "action": "testdb_teardown", "when": "test_db" }`, in the
@@ -422,7 +425,7 @@ steht noch: test_db (mytest)” (still standing) with the button **Nachbereitung
 teardown) — right after connecting and without a dialog; on closing it then offers the teardown
 in any case. If a run already carries a verdict, still has open steps, and the application reports
 the state as torn down, the same line warns. The test log carries at the root
-`zustaende { name: { steht, text } }`: what the application reported last.
+`states { name: { standing, text } }`: what the application reported last.
 
 **`{resumed}`**: if this value stands in the arguments of any action — in Markdown
 `action: x run={resumed}`, in `preparation`, `actions` or `teardown` — the tester
@@ -489,8 +492,9 @@ Fail.
 **Several actions on one item** run in order, and the sequence **ends at the first one that
 fails**: the following ones do not run, since they usually build on the failed one. The tester
 names the failed action and shows the manual step. Status in the test log: from the application
-`ok`, `fehler`, `unbekannt`, `ungueltig`; from the tester `frist` (no answer), `getrennt` (no
-connection), `ausgelassen` (skipped: `nur_erstlauf` when resuming) and `abgebrochen` (the human
+`ok`, `error`, `unknown`, `invalid` (in protocol P 1 `fehler`, `unbekannt`, `ungueltig`); from the
+tester `timeout` (no answer), `disconnected` (no connection), `skipped` (`nur_erstlauf` when
+resuming) and `cancelled` (the human
 cancelled during `wartet_auf_mensch`).
 
 ### 6.4 Resuming a run
@@ -524,7 +528,7 @@ with `rated`.
 
 **Orphaned verdicts:** texts, links, `areas` and the set of steps come from the current list when
 resuming. If the test log carries a verdict, a remark or images for a step the list no longer
-contains, it stays in `steps[]` with `"verwaist": true` (orphaned), appears at the end under
+contains, it stays in `steps[]` with `"orphaned": true`, appears at the end under
 “Nicht mehr in der Liste” (no longer in the list), can be viewed but not rated, and counts neither
 in the totals nor in the indicator.
 
@@ -545,18 +549,21 @@ storage across all lists, so that a step moved to another list keeps its history
 
 ### 6.6 Result database
 
-Per storage the tool keeps `testergebnisse.sqlite`, mirrored on every write; **the test log
-remains the truth**, the database is its index. Tables `testlauf` (run), `testschritt` (step),
-`protokoll` (list). `log_datei` carries the file name of the test log without folder. Columns are
-only ever added; added so far: `testschritt.build_exe`, `testschritt.build_timestamp`,
-`testschritt.rated_at`. Preparations are not mirrored, orphaned verdicts are.
+Per storage the tool keeps `test-results.sqlite`, mirrored on every write; **the test log remains
+the truth**, the database is its index. Table `test_run` holds one row per run (`run_id`,
+`protocol`, `log_file`, build, start, end and counters), `test_step` one per step of a run (verdict,
+remark, images, history, `build_exe`, `build_timestamp`, `rated_at`). `log_file` is the file name of
+the test log without folder. Columns are only ever added. Preparations are not mirrored, orphaned
+verdicts are. A run is looked up by name, case-insensitive.
 
-- The database is created on the first write in a storage. When the tool opens an existing
-  database it converts every `log_datei` with a folder to the bare name, once; if two rows then
-  carry the same name (a storage that was copied and used further), the one with the higher
-  `lauf_id` stays, the older one goes with its steps. A run is looked up by name, case-insensitive.
-  **Opening a storage can therefore change the database** (conversion, added columns), but never a
-  test log.
+- **The database of testers up to v0.4.0** is `testergebnisse.sqlite`. The tool only reads it, so
+  older testers and other programs can keep using it. Whenever the tool opens a storage, it takes
+  over the runs that database knows and its own does not — from their test logs. A run whose test
+  log is gone stays in the old database only.
+- The database is created when a storage is first written, or first read if there is an older one.
+  **Opening a storage can therefore write to the database**, but never to a test log.
+- If an older tester continues a run that is already in `test-results.sqlite`, the row follows with
+  the next write by this tool.
 - A database error stops nothing; it is shown once in the window.
 - **Ältere Testlogs einlesen** (import older test logs) mirrors every `*.testlog.json` of the
   storage whose name the database does not know — across all lists of the storage, **only on this
@@ -601,7 +608,7 @@ or an ISO timestamp; `paths` are patterns (like `fnmatch`) for the git layer.
 merged in the order of the list: `areas` and `retest_steps` per key, everything else overwritten. A
 named file that is missing is skipped silently.
 
-**The hook** `werkzeuge/gewichtung_autoupdate.py` (in this repository `tools/`; post-commit and
+**The hook** `tools/weighting_autoupdate.py` (post-commit and
 post-merge, installed by `install_hooks.ps1`, needs Python) takes `manual[i]` as the source of the
 patterns and writes `git[i]`; if `git[i]` is missing, it writes nothing for `manual[i]`. It always
 exits with 0.
@@ -713,8 +720,9 @@ development on the tool) → `<folder of the DLL>\sichttest\Sichttest.exe` (§10
 
 ### 7.2 The German form
 
-Up to v0.4.0 the project file (`schema` 1) and the lists had German names. The tester keeps reading
-them; **existing files need no change**. Testers up to v0.4.0 read only the German form.
+Up to v0.4.0 the project file (`schema` 1), the lists and the test log had German names. The tester
+keeps reading them; **existing files need no change**. Testers up to v0.4.0 read only the
+German form of project file and lists.
 
 | Now | Still read |
 |---|---|
@@ -725,6 +733,11 @@ them; **existing files need no change**. Testers up to v0.4.0 read only the Germ
 | JSON list: `application`, `preparation`, `teardown`, `actions` | `anwendung`, `vorbereitung`, `nachbereitung`, `aktionen` |
 | action: `action`, `arguments`, `timeout`, `when`; value `{resumed}` | `aktion`, `mit`, `frist`, `wenn`; `{fortgesetzt}` |
 | Markdown: `**Application:**`, `` `action: …` ``, title **Prepare** | `**Anwendung:**`, `` `aktion: …` ``, title **Vorbereiten** |
+| test log: `control { application, product, state, reason }`, `states { … { standing } }` | `steuerung { anwendung, produkt, zustand, grund }`, `zustaende { … { steht } }` |
+| test log, step: `step_actions`, `orphaned` | `aktionen`, `verwaist` |
+| test log, triggered action: `action`, `arguments` | `aktion`, `mit` |
+| status: `error`, `unknown`, `invalid`, `timeout`, `disconnected`, `skipped`, `cancelled` | `fehler`, `unbekannt`, `ungueltig`, `frist`, `getrennt`, `ausgelassen`, `abgebrochen` |
+| `control.state`: `connected`, `disconnected`, `rejected` | `verbunden`, `getrennt`, `abgelehnt` |
 
 - The tester decides key by key, not by `schema`; if a file has both, the English key counts.
 - If both project files are in the same `.sichttest`, `sichttest.project.json` counts. A folder further
@@ -732,6 +745,10 @@ them; **existing files need no change**. Testers up to v0.4.0 read only the Germ
 - A list keeps its runs when it is renamed from `X.testprotokoll.json` to `X.testprotocol.json`. Rename
   it, do not copy it: two lists of the same name share their runs.
 - Both forms lead to the same test log.
+- A test log in the German form can be resumed and viewed like any other. It is rewritten in
+  English at the next write, not before; the arguments of its actions stay as they were sent.
+  Testers up to v0.4.0 can resume an English test log — verdicts, remarks and images have the same
+  keys in both —, but do not see `control`, `states` and `orphaned`.
 
 ## 8. Loading only with `--testing`
 
@@ -775,7 +792,7 @@ sichttest-vX.Y.Z-win64/
 ├── include/    sichttest_steuerung.h · sichttest_steuerung.hpp · sichttest_steuerung_qt.hpp
 ├── bin/        SichttestSteuerung1.dll
 ├── sichttest/  Sichttest.exe with its Qt
-├── werkzeuge/  gewichtung_autoupdate.py, install_hooks.ps1 (retest indicator)
+├── tools/  weighting_autoupdate.py, install_hooks.ps1 (retest indicator)
 └── VERSION     three lines: produkt=0.4.0 · s=1.1 · p=1 (of P only the major version)
 ```
 
@@ -853,29 +870,25 @@ the `.zip` and the `.zip.sha256`. Publishing: [Releasing.md](Releasing.md).
 
 ## Glossary
 
-German identifiers that appear in the interface, the protocol, the test log and the window. Those of
-the earlier form of lists and project file are in §7.2.
+German identifiers that appear in the interface, the protocol and the window. Those
+of the earlier form of lists, project file and test log are in §7.2.
 
 | Identifier | Meaning |
 |---|---|
 | `aktion`, `aktionen` | action(s) |
 | `anwendung` | application (the name it reports itself with) |
 | `antwort`, `aufruf` | answer, call (protocol messages) |
-| `ausgelassen`, `abgebrochen`, `frist`, `getrennt` | skipped, cancelled, time limit (no answer), disconnected (action status set by the tester) |
 | `beiEnde`, `sts_bei_ende` | on end (of the connection to the tester) |
 | `fassung` | version (of S, P) |
 | `fehler`, `unbekannt`, `ungueltig` | error, unknown, invalid (answer status) |
 | `fortgesetzt` | resumed (run) |
 | `hallo`, `willkommen`, `abgelehnt`, `tschuess` | hello, welcome, rejected, goodbye (protocol messages) |
 | `lade`, `verbinde`, `pumpe`, `melde`, `schliesse` | load, connect, pump, report, close |
-| `meldeZustand`, `sts_melde_zustand`, `zustand`, `zustaende`, `steht` | report state, state(s), standing |
-| `mit` | with (the arguments of an action in the test log) |
+| `meldeZustand`, `sts_melde_zustand`, `zustand`, `steht` | report state, state, standing |
 | `produkt` | product version (repository tag without v) |
 | `rueckruf`, `wecker`, `nutzer` | callback, wake-up, user data |
 | `schalter` | flags of an action |
 | `Sitzung`, `Steuerung` | session; control (classes of the headers) |
 | `argumente` | arguments (of a call) |
-| `testergebnisse.sqlite` | result database |
-| `verwaist` | orphaned (verdict for a step no longer in the list) |
+| `testergebnisse.sqlite` | result database of testers up to v0.4.0 (§6.6) |
 | `wert` | value (argument without a key) |
-| `--testing`, `--steuerung`, `--pruefe`, `--schnapp`, `--selbsttest` | start under test (application); started by the DLL, check, snapshot, self-test (tool) |
