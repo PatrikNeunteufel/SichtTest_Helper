@@ -14,7 +14,7 @@ eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei
   Anwendungen, ein Beispielprojekt in [examples/project/](examples/project/),
   [Veröffentlichen](docs/Releasing.de.md) (ersetzt `docs/GitHub_Einrichtung.md`). `beispiele/`
   heißt jetzt `examples/`.
-- Build: CMakeCraft v0.20.0 (MSVC kompiliert parallel mit `/MP8` und mit `/bigobj`; die Konfiguration `Testing` ist optimiert, mit Asserts und Debug-Info). `CMakeLists.txt` ruft jetzt `project(SichtTest_Helper LANGUAGES NONE)` auf, Pflicht seit v0.13.0. `CMakePresets.json` ist auf dem Stand von v0.20.0: Die Visual-Studio-Presets nennen den Generator `Visual Studio 18 2026` und brauchen CMake ab 4.2.
+- Build: CMakeCraft v0.20.0 (MSVC kompiliert parallel mit `/MP8` und mit `/bigobj`; die Konfiguration `Testing` ist optimiert, mit Asserts und Debug-Info). `CMakeLists.txt` ruft jetzt `project(SichtTest_Helper LANGUAGES NONE)` auf, Pflicht seit v0.13.0. `CMakePresets.json` ist auf dem Stand von v0.20.0: Die Visual-Studio-Presets nennen den Generator `Visual Studio 18 2026` und brauchen CMake ab 4.2. `CMakeCraftBootstrap.cmake` ist die Vorlage aus v0.20.0: Scheitert das Holen, steht die Meldung von git dabei.
 
 ## v0.4.0 — 2026-10-11 · S 1.1 · P 1.1
 
