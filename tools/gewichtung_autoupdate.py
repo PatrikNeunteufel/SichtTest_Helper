@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
 # =============================================================================
-# gewichtung_autoupdate.py — git-Schicht des Nachtest-Indikators
+# gewichtung_autoupdate.py — git layer of the retest indicator
 # =============================================================================
-# Teil des Werkzeugs Sichttest (docs/Specification.md §6.7).
-# Die Pfade kommen aus der Projektdatei, nicht aus dem Skript.
+# Part of the tool Sichttest (docs/Specification.md §6.7).
+# The paths come from the project file, not from the script.
 #
-# Läuft als git-Hook (post-commit: der frische Commit; post-merge:
-# ORIG_HEAD..HEAD = der geholte Bereich) und schreibt je Area den jüngsten
-# Commit, der ihre `paths`-Muster berührt hat.
+# Runs as a git hook (post-commit: the fresh commit; post-merge:
+# ORIG_HEAD..HEAD = the fetched range) and writes, per area, the newest commit
+# that touched its `paths` patterns.
 #
-# Was es liest:  <Repo>/.sichttest/sichttest.projekt.json, Schlüssel
-#                "gewichtung": { "hand": [ … ], "git": [ … ] }
-#                hand[i] ist eine Hand-Datei mit "areas": { name: { "paths": [Muster] } },
-#                git[i] die Datei, die für sie geschrieben wird. Fehlt git[i],
-#                wird für hand[i] nichts geschrieben.
-# Was es schreibt: git[i] mit "areas": { name: { changed, commit, file, commits } }.
-#                Keine Gewichte — die stehen in der Hand-Datei. Die Datei ist
-#                rechnerlokal und gehört nicht ins Repo (.gitignore).
+# What it reads:  <repo>/.sichttest/sichttest.projekt.json, key
+#                 "gewichtung": { "hand": [ … ], "git": [ … ] }
+#                 hand[i] is a manual file with "areas": { name: { "paths": [pattern] } },
+#                 git[i] the file that is written for it. If git[i] is missing,
+#                 nothing is written for hand[i].
+# What it writes: git[i] with "areas": { name: { changed, commit, file, commits } }.
+#                 No weights — they are in the manual file. The file is local to
+#                 the machine and does not belong in the repository (.gitignore).
 #
-# Aufruf:  python gewichtung_autoupdate.py [REV-BEREICH]
-#          ohne Argument = HEAD (ein Commit). Als Hook stört es nie: Exit immer 0.
+# Usage:   python gewichtung_autoupdate.py [REV-RANGE]
+#          without an argument = HEAD (one commit). As a hook it never disturbs: exit always 0.
 # =============================================================================
 import fnmatch
 import json
@@ -27,7 +27,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROJEKTDATEI = ".sichttest/sichttest.projekt.json"
+PROJECT_FILE = ".sichttest/sichttest.projekt.json"
 
 
 def git(*args: str) -> str:
@@ -35,76 +35,76 @@ def git(*args: str) -> str:
                           encoding="utf-8", check=True).stdout.strip()
 
 
-def lies(pfad: Path) -> dict:
-    return json.loads(pfad.read_text(encoding="utf-8-sig"))
+def read(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def main() -> int:
     repo = Path(git("rev-parse", "--show-toplevel"))
-    projekt_p = repo / PROJEKTDATEI
-    if not projekt_p.exists():
+    project_path = repo / PROJECT_FILE
+    if not project_path.exists():
         return 0
-    gewichtung = lies(projekt_p).get("gewichtung", {})
-    hand = gewichtung.get("hand", [])
-    ziel = gewichtung.get("git", [])
+    weighting = read(project_path).get("gewichtung", {})
+    manual_files = weighting.get("hand", [])
+    git_files = weighting.get("git", [])
 
-    # Commits des Bereichs (Vorgabe: nur HEAD) mit Datum und Dateien.
-    bereich = sys.argv[1] if len(sys.argv) > 1 else None
-    if bereich:
-        zeilen = git("log", "--format=%H\x1f%cI", bereich).splitlines()
+    # Commits of the range (default: only HEAD) with date and files.
+    rev_range = sys.argv[1] if len(sys.argv) > 1 else None
+    if rev_range:
+        lines = git("log", "--format=%H\x1f%cI", rev_range).splitlines()
     else:
-        zeilen = git("log", "-1", "--format=%H\x1f%cI", "HEAD").splitlines()
+        lines = git("log", "-1", "--format=%H\x1f%cI", "HEAD").splitlines()
     commits = []
-    for zeile in zeilen:
-        if "\x1f" not in zeile:
+    for line in lines:
+        if "\x1f" not in line:
             continue
-        sha, zeit = zeile.split("\x1f", 1)
-        dateien = git("diff-tree", "--no-commit-id", "--name-only", "-r",
-                      "--root", sha).splitlines()
-        commits.append((sha, zeit, dateien))
+        sha, time = line.split("\x1f", 1)
+        files = git("diff-tree", "--no-commit-id", "--name-only", "-r",
+                    "--root", sha).splitlines()
+        commits.append((sha, time, files))
 
-    for i, hand_datei in enumerate(hand):
-        if i >= len(ziel):
-            continue   # keine Datei für die git-Schicht genannt
-        hand_p = repo / hand_datei
-        ziel_p = repo / ziel[i]
-        if not hand_p.exists():
+    for i, manual_file in enumerate(manual_files):
+        if i >= len(git_files):
+            continue   # no file named for the git layer
+        manual_path = repo / manual_file
+        target_path = repo / git_files[i]
+        if not manual_path.exists():
             continue
-        areas = lies(hand_p).get("areas", {})
+        areas = read(manual_path).get("areas", {})
 
-        auto = {"_description": "Automatisch geschrieben (git-Hook, "
-                                "gewichtung_autoupdate.py): je Area der jüngste "
-                                "Commit, der ihre paths-Muster aus der Hand-Datei "
-                                "berührt hat. Nicht von Hand pflegen; rechnerlokal.",
+        auto = {"_description": "Written automatically (git hook, "
+                                "gewichtung_autoupdate.py): per area the newest "
+                                "commit that touched its paths patterns from the "
+                                "manual file. Do not edit; local to the machine.",
                 "areas": {}}
-        if ziel_p.exists():
+        if target_path.exists():
             try:
-                auto = lies(ziel_p)
+                auto = read(target_path)
                 auto.setdefault("areas", {})
             except Exception:
                 pass
 
-        geaendert = False
-        for sha, zeit, dateien in commits:
+        changed = False
+        for sha, time, files in commits:
             for name, area in areas.items():
-                muster = area.get("paths", [])
-                treffer = next((d for d in dateien
-                                for m in muster if fnmatch.fnmatch(d, m)), None)
-                if not treffer:
+                patterns = area.get("paths", [])
+                match = next((f for f in files
+                              for p in patterns if fnmatch.fnmatch(f, p)), None)
+                if not match:
                     continue
-                eintrag = auto["areas"].get(name, {})
-                if zeit > eintrag.get("changed", ""):
-                    eintrag["changed"] = zeit           # voller ISO-Zeitstempel
-                    eintrag["commit"] = sha[:10]
-                    eintrag["file"] = treffer           # ein Beispiel
-                eintrag["commits"] = int(eintrag.get("commits", 0)) + 1
-                auto["areas"][name] = eintrag
-                geaendert = True
+                entry = auto["areas"].get(name, {})
+                if time > entry.get("changed", ""):
+                    entry["changed"] = time           # full ISO time stamp
+                    entry["commit"] = sha[:10]
+                    entry["file"] = match             # one example
+                entry["commits"] = int(entry.get("commits", 0)) + 1
+                auto["areas"][name] = entry
+                changed = True
 
-        if geaendert:
-            ziel_p.parent.mkdir(parents=True, exist_ok=True)
-            ziel_p.write_text(json.dumps(auto, indent=2, ensure_ascii=False)
-                              + "\n", encoding="utf-8")
+        if changed:
+            target_path.parent.mkdir(parents=True, exist_ok=True)
+            target_path.write_text(json.dumps(auto, indent=2, ensure_ascii=False)
+                                   + "\n", encoding="utf-8")
     return 0
 
 
@@ -112,4 +112,4 @@ if __name__ == "__main__":
     try:
         sys.exit(main())
     except Exception:
-        sys.exit(0)   # ein Hook darf nie stören
+        sys.exit(0)   # a hook must never disturb

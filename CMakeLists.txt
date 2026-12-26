@@ -1,18 +1,18 @@
 # ==============================================================================
-# CMakeLists.txt – SichtTest_Helper (Konsument von CMakeCraft)
+# CMakeLists.txt – SichtTest_Helper (consumer of CMakeCraft)
 # ==============================================================================
 #
-# Das Build-System (CMakeCraft) liegt nicht im Repo: Es wird beim Configure in
-# der gepinnten Version (cmakecraft.pin) nach .externals/ geholt. Was gebaut
-# wird, definiert ausschliesslich Solution.json.
+# The build system (CMakeCraft) is not in the repository: configuring fetches
+# the pinned version (cmakecraft.pin) into .externals/. What is built is
+# defined by Solution.json alone.
 #
-#   Version wechseln:            cmakecraft.pin editieren
-#   Build-System entwickeln:     -DCMAKECRAFT_LOCAL_DIR=../CMakeCraft
+#   Change the version:          edit cmakecraft.pin
+#   Develop the build system:    -DCMAKECRAFT_LOCAL_DIR=../CMakeCraft
 #
-# Die Zeile project(... LANGUAGES NONE) ist Pflicht (seit CMakeCraft v0.13.0,
-# sonst E005): Ohne sie setzt CMake ein eigenes project() VOR
-# cmake_minimum_required() und richtet die Compiler nach alten Regeln ein.
-# Name und Version kommen weiter aus Solution.json.
+# The line project(... LANGUAGES NONE) is mandatory (since CMakeCraft v0.13.0,
+# otherwise E005): without it CMake puts a project() of its own BEFORE
+# cmake_minimum_required() and sets up the compilers by old rules.
+# Name and version still come from Solution.json.
 #
 # ==============================================================================
 

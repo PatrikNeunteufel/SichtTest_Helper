@@ -6,55 +6,55 @@ namespace sts::json
 {
     namespace
     {
-        constexpr int kMaxTiefe = 64;
+        constexpr int kMaxDepth = 64;
 
-        void leer(std::string_view t, size_t& i)
+        void skipBlanks(std::string_view t, size_t& i)
         {
             while (i < t.size() && (t[i] == ' ' || t[i] == '\t' || t[i] == '\n' || t[i] == '\r')) ++i;
         }
 
-        void haengeUtf8An(std::string& aus, unsigned cp)
+        void appendUtf8(std::string& out, unsigned cp)
         {
-            if (cp < 0x80) aus.push_back(static_cast<char>(cp));
+            if (cp < 0x80) out.push_back(static_cast<char>(cp));
             else if (cp < 0x800)
             {
-                aus.push_back(static_cast<char>(0xC0 | (cp >> 6)));
-                aus.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                out.push_back(static_cast<char>(0xC0 | (cp >> 6)));
+                out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
             }
             else if (cp < 0x10000)
             {
-                aus.push_back(static_cast<char>(0xE0 | (cp >> 12)));
-                aus.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
-                aus.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                out.push_back(static_cast<char>(0xE0 | (cp >> 12)));
+                out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
             }
             else
             {
-                aus.push_back(static_cast<char>(0xF0 | (cp >> 18)));
-                aus.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
-                aus.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
-                aus.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
+                out.push_back(static_cast<char>(0xF0 | (cp >> 18)));
+                out.push_back(static_cast<char>(0x80 | ((cp >> 12) & 0x3F)));
+                out.push_back(static_cast<char>(0x80 | ((cp >> 6) & 0x3F)));
+                out.push_back(static_cast<char>(0x80 | (cp & 0x3F)));
             }
         }
 
-        bool hex4(std::string_view t, size_t i, unsigned& wert)
+        bool hex4(std::string_view t, size_t i, unsigned& value)
         {
             if (i + 4 > t.size()) return false;
-            wert = 0;
+            value = 0;
             for (size_t k = 0; k < 4; ++k)
             {
                 const char c = t[i + k];
-                unsigned z;
-                if (c >= '0' && c <= '9') z = static_cast<unsigned>(c - '0');
-                else if (c >= 'a' && c <= 'f') z = static_cast<unsigned>(c - 'a') + 10;
-                else if (c >= 'A' && c <= 'F') z = static_cast<unsigned>(c - 'A') + 10;
+                unsigned digit;
+                if (c >= '0' && c <= '9') digit = static_cast<unsigned>(c - '0');
+                else if (c >= 'a' && c <= 'f') digit = static_cast<unsigned>(c - 'a') + 10;
+                else if (c >= 'A' && c <= 'F') digit = static_cast<unsigned>(c - 'A') + 10;
                 else return false;
-                wert = wert * 16 + z;
+                value = value * 16 + digit;
             }
             return true;
         }
 
-        // Liest eine Zeichenkette ab dem öffnenden Anführungszeichen; aus darf nullptr sein.
-        bool zeichenkette(std::string_view t, size_t& i, std::string* aus)
+        // Reads a string from its opening quotation mark; out may be nullptr.
+        bool quotedString(std::string_view t, size_t& i, std::string* out)
         {
             if (i >= t.size() || t[i] != '"') return false;
             ++i;
@@ -65,173 +65,173 @@ namespace sts::json
                 if (static_cast<unsigned char>(c) < 0x20) return false;
                 if (c != '\\')
                 {
-                    if (aus) aus->push_back(c);
+                    if (out) out->push_back(c);
                     continue;
                 }
                 if (i >= t.size()) return false;
                 const char e = t[i++];
-                char ersatz = 0;
+                char replacement = 0;
                 switch (e)
                 {
-                case '"': ersatz = '"'; break;
-                case '\\': ersatz = '\\'; break;
-                case '/': ersatz = '/'; break;
-                case 'b': ersatz = '\b'; break;
-                case 'f': ersatz = '\f'; break;
-                case 'n': ersatz = '\n'; break;
-                case 'r': ersatz = '\r'; break;
-                case 't': ersatz = '\t'; break;
+                case '"': replacement = '"'; break;
+                case '\\': replacement = '\\'; break;
+                case '/': replacement = '/'; break;
+                case 'b': replacement = '\b'; break;
+                case 'f': replacement = '\f'; break;
+                case 'n': replacement = '\n'; break;
+                case 'r': replacement = '\r'; break;
+                case 't': replacement = '\t'; break;
                 case 'u':
                 {
                     unsigned cp = 0;
                     if (!hex4(t, i, cp)) return false;
                     i += 4;
-                    if (cp >= 0xD800 && cp < 0xDC00)   // Ersatzpaar
+                    if (cp >= 0xD800 && cp < 0xDC00)   // surrogate pair
                     {
-                        unsigned tief = 0;
-                        if (i + 6 > t.size() || t[i] != '\\' || t[i + 1] != 'u' || !hex4(t, i + 2, tief)
-                            || tief < 0xDC00 || tief > 0xDFFF)
+                        unsigned low = 0;
+                        if (i + 6 > t.size() || t[i] != '\\' || t[i + 1] != 'u' || !hex4(t, i + 2, low)
+                            || low < 0xDC00 || low > 0xDFFF)
                             return false;
                         i += 6;
-                        cp = 0x10000 + ((cp - 0xD800) << 10) + (tief - 0xDC00);
+                        cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
                     }
-                    if (aus) haengeUtf8An(*aus, cp);
+                    if (out) appendUtf8(*out, cp);
                     continue;
                 }
                 default: return false;
                 }
-                if (aus) aus->push_back(ersatz);
+                if (out) out->push_back(replacement);
             }
             return false;
         }
 
-        bool wert(std::string_view t, size_t& i, int tiefe);
+        bool value(std::string_view t, size_t& i, int depth);
 
-        bool behaelter(std::string_view t, size_t& i, int tiefe, char zu, bool mitSchluessel)
+        bool container(std::string_view t, size_t& i, int depth, char closing, bool withKeys)
         {
             ++i;
-            leer(t, i);
-            if (i < t.size() && t[i] == zu) { ++i; return true; }
+            skipBlanks(t, i);
+            if (i < t.size() && t[i] == closing) { ++i; return true; }
             for (;;)
             {
-                leer(t, i);
-                if (mitSchluessel)
+                skipBlanks(t, i);
+                if (withKeys)
                 {
-                    if (!zeichenkette(t, i, nullptr)) return false;
-                    leer(t, i);
+                    if (!quotedString(t, i, nullptr)) return false;
+                    skipBlanks(t, i);
                     if (i >= t.size() || t[i] != ':') return false;
                     ++i;
                 }
-                if (!wert(t, i, tiefe + 1)) return false;
-                leer(t, i);
+                if (!value(t, i, depth + 1)) return false;
+                skipBlanks(t, i);
                 if (i >= t.size()) return false;
-                if (t[i] == zu) { ++i; return true; }
+                if (t[i] == closing) { ++i; return true; }
                 if (t[i] != ',') return false;
                 ++i;
             }
         }
 
-        // Überspringt einen Wert beliebiger Art.
-        bool wert(std::string_view t, size_t& i, int tiefe)
+        // Skips a value of any kind.
+        bool value(std::string_view t, size_t& i, int depth)
         {
-            if (tiefe > kMaxTiefe) return false;
-            leer(t, i);
+            if (depth > kMaxDepth) return false;
+            skipBlanks(t, i);
             if (i >= t.size()) return false;
             const char c = t[i];
-            if (c == '"') return zeichenkette(t, i, nullptr);
-            if (c == '{') return behaelter(t, i, tiefe, '}', true);
-            if (c == '[') return behaelter(t, i, tiefe, ']', false);
-            for (const std::string_view wort : { std::string_view("true"), std::string_view("false"),
+            if (c == '"') return quotedString(t, i, nullptr);
+            if (c == '{') return container(t, i, depth, '}', true);
+            if (c == '[') return container(t, i, depth, ']', false);
+            for (const std::string_view word : { std::string_view("true"), std::string_view("false"),
                                                  std::string_view("null") })
-                if (t.substr(i, wort.size()) == wort) { i += wort.size(); return true; }
-            const size_t anfang = i;
+                if (t.substr(i, word.size()) == word) { i += word.size(); return true; }
+            const size_t begin = i;
             while (i < t.size() && ((t[i] >= '0' && t[i] <= '9') || t[i] == '-' || t[i] == '+' || t[i] == '.'
                                     || t[i] == 'e' || t[i] == 'E'))
                 ++i;
-            return i > anfang;
+            return i > begin;
         }
     }
 
-    std::string zitiert(std::string_view text)
+    std::string quoted(std::string_view text)
     {
-        std::string aus;
-        aus.reserve(text.size() + 2);
-        aus.push_back('"');
+        std::string out;
+        out.reserve(text.size() + 2);
+        out.push_back('"');
         for (const char c : text)
         {
             switch (c)
             {
-            case '"': aus += "\\\""; break;
-            case '\\': aus += "\\\\"; break;
-            case '\n': aus += "\\n"; break;
-            case '\r': aus += "\\r"; break;
-            case '\t': aus += "\\t"; break;
+            case '"': out += "\\\""; break;
+            case '\\': out += "\\\\"; break;
+            case '\n': out += "\\n"; break;
+            case '\r': out += "\\r"; break;
+            case '\t': out += "\\t"; break;
             default:
                 if (static_cast<unsigned char>(c) < 0x20)
                 {
-                    char puffer[8];
-                    std::snprintf(puffer, sizeof puffer, "\\u%04x", static_cast<unsigned>(c));
-                    aus += puffer;
+                    char buffer[8];
+                    std::snprintf(buffer, sizeof buffer, "\\u%04x", static_cast<unsigned>(c));
+                    out += buffer;
                 }
-                else aus.push_back(c);
+                else out.push_back(c);
             }
         }
-        aus.push_back('"');
-        return aus;
+        out.push_back('"');
+        return out;
     }
 
-    bool zerlege(std::string_view t, std::map<std::string, std::string>& felder)
+    bool parse(std::string_view t, std::map<std::string, std::string>& fields)
     {
-        felder.clear();
+        fields.clear();
         size_t i = 0;
-        leer(t, i);
+        skipBlanks(t, i);
         if (i >= t.size() || t[i] != '{') return false;
         ++i;
-        leer(t, i);
-        if (i < t.size() && t[i] == '}') { ++i; leer(t, i); return i == t.size(); }
+        skipBlanks(t, i);
+        if (i < t.size() && t[i] == '}') { ++i; skipBlanks(t, i); return i == t.size(); }
         for (;;)
         {
-            leer(t, i);
-            std::string schluessel;
-            if (!zeichenkette(t, i, &schluessel)) return false;
-            leer(t, i);
+            skipBlanks(t, i);
+            std::string key;
+            if (!quotedString(t, i, &key)) return false;
+            skipBlanks(t, i);
             if (i >= t.size() || t[i] != ':') return false;
             ++i;
-            leer(t, i);
-            const size_t anfang = i;
-            if (!wert(t, i, 1)) return false;
-            felder[schluessel] = std::string(t.substr(anfang, i - anfang));
-            leer(t, i);
+            skipBlanks(t, i);
+            const size_t begin = i;
+            if (!value(t, i, 1)) return false;
+            fields[key] = std::string(t.substr(begin, i - begin));
+            skipBlanks(t, i);
             if (i >= t.size()) return false;
             if (t[i] == '}') { ++i; break; }
             if (t[i] != ',') return false;
             ++i;
         }
-        leer(t, i);
+        skipBlanks(t, i);
         return i == t.size();
     }
 
-    bool alsText(std::string_view roh, std::string& aus)
+    bool asText(std::string_view raw, std::string& out)
     {
-        aus.clear();
+        out.clear();
         size_t i = 0;
-        return zeichenkette(roh, i, &aus) && i == roh.size();
+        return quotedString(raw, i, &out) && i == raw.size();
     }
 
-    bool alsZahl(std::string_view roh, long long& aus)
+    bool asNumber(std::string_view raw, long long& out)
     {
-        if (roh.empty() || roh.size() > 18) return false;
+        if (raw.empty() || raw.size() > 18) return false;
         size_t i = 0;
-        const bool minus = roh[0] == '-';
+        const bool minus = raw[0] == '-';
         if (minus) ++i;
-        if (i >= roh.size()) return false;
+        if (i >= raw.size()) return false;
         long long n = 0;
-        for (; i < roh.size(); ++i)
+        for (; i < raw.size(); ++i)
         {
-            if (roh[i] < '0' || roh[i] > '9') return false;
-            n = n * 10 + (roh[i] - '0');
+            if (raw[i] < '0' || raw[i] > '9') return false;
+            n = n * 10 + (raw[i] - '0');
         }
-        aus = minus ? -n : n;
+        out = minus ? -n : n;
         return true;
     }
 }

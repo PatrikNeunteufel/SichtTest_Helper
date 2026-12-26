@@ -1,11 +1,11 @@
-// GegenprobeQt — kleine Qt-Anwendung für den Selbsttest. Sie benutzt
-// sichttest_steuerung_qt.hpp so, wie es eine geprüfte Qt-Anwendung
-// tut: Aktionen als Lambdas mit QJsonObject, Zustellung im GUI-Thread.
+// GegenprobeQt (Qt probe) — small Qt application for the self-test. It uses
+// sichttest_steuerung_qt.hpp the way a Qt application under test does:
+// actions as lambdas with QJsonObject, delivery in the GUI thread.
 //
-// Aufruf:  GegenprobeQt <dll>
-//          Exit = gescheiterte Prüfungen. Läuft, bis der Tester »ende« ruft.
+// Usage:   GegenprobeQt <dll>
+//          Exit = failed checks. Runs until the tester calls "ende".
 //
-// Der Kanal kommt aus SICHTTEST_KANAL (liest die DLL).
+// The channel comes from SICHTTEST_KANAL (the DLL reads it).
 
 #include <sichttest_steuerung_qt.hpp>
 
@@ -18,12 +18,12 @@
 
 namespace
 {
-    int g_fehler = 0;
+    int g_failures = 0;
 
-    void pruefe(bool gut, const char* was)
+    void check(bool good, const char* what)
     {
-        std::printf("%s %s\n", gut ? "ok  " : "FAIL", was);
-        if (!gut) ++g_fehler;
+        std::printf("%s %s\n", good ? "ok  " : "FAIL", what);
+        if (!good) ++g_failures;
     }
 }
 
@@ -37,48 +37,48 @@ int main(int argc, char** argv)
         return 101;
     }
 
-    QString grund;
-    pruefe(!sichttest::Steuerung::lade("GegenprobeQt", "1.2.3", &grund, QStringLiteral("C:/gibt/es/nicht.dll"))
-           && !grund.isEmpty(),
+    QString reason;
+    check(!sichttest::Steuerung::lade("GegenprobeQt", "1.2.3", &reason, QStringLiteral("C:/gibt/es/nicht.dll"))
+           && !reason.isEmpty(),
            "Qt-Kopf: eine fehlende DLL liefert leer, mit Klartext");
 
     const std::unique_ptr<sichttest::Steuerung> steuerung
-        = sichttest::Steuerung::lade("GegenprobeQt", "1.2.3", &grund, args.at(1));
-    pruefe(steuerung != nullptr, "Qt-Kopf: DLL geladen, Sitzung angelegt");
-    pruefe(steuerung && steuerung->fassung().sMajor == STS_S_MAJOR && !steuerung->fassung().produkt.empty(),
+        = sichttest::Steuerung::lade("GegenprobeQt", "1.2.3", &reason, args.at(1));
+    check(steuerung != nullptr, "Qt-Kopf: DLL geladen, Sitzung angelegt");
+    check(steuerung && steuerung->fassung().sMajor == STS_S_MAJOR && !steuerung->fassung().produkt.empty(),
            "Qt-Kopf: fassung() nennt S und Produkt der geladenen DLL");
     if (!steuerung)
     {
-        std::printf("info %s\n", qUtf8Printable(grund));
-        return g_fehler;
+        std::printf("info %s\n", qUtf8Printable(reason));
+        return g_failures;
     }
 
-    bool fertig = false;
-    bool gut = steuerung->aktion("echo", "Schickt die Argumente zurück", "beliebig",
+    bool finished = false;
+    bool good = steuerung->aktion("echo", "Schickt die Argumente zurück", "beliebig",
         [](const QJsonObject& arg) {
             return sichttest::ok(QString::fromUtf8(QJsonDocument(arg).toJson(QJsonDocument::Compact)));
         });
-    gut = gut && steuerung->aktion("faden", "Sagt, ob die Aktion im GUI-Thread läuft", "",
+    good = good && steuerung->aktion("faden", "Sagt, ob die Aktion im GUI-Thread läuft", "",
         [](const QJsonObject&) -> sichttest::Ergebnis {
             return QThread::currentThread() == QCoreApplication::instance()->thread()
                  ? sichttest::ok("gui") : sichttest::fehler("nicht im GUI-Thread");
         });
-    gut = gut && steuerung->aktion("wirft", "Wirft eine Ausnahme", "",
+    good = good && steuerung->aktion("wirft", "Wirft eine Ausnahme", "",
         [](const QJsonObject&) -> sichttest::Ergebnis { throw std::runtime_error("absichtlich"); });
-    gut = gut && steuerung->aktion("ende", "Beendet die Gegenprobe", "",
-        [&fertig](const QJsonObject&) {
-            fertig = true;
+    good = good && steuerung->aktion("ende", "Beendet die Gegenprobe", "",
+        [&finished](const QJsonObject&) {
+            finished = true;
             QTimer::singleShot(0, QCoreApplication::instance(), &QCoreApplication::quit);
             return sichttest::ok();
         },
         STS_BEENDET_ANWENDUNG);
-    pruefe(gut, "Qt-Kopf: vier Aktionen als Lambdas angemeldet");
+    check(good, "Qt-Kopf: vier Aktionen als Lambdas angemeldet");
 
     steuerung->verbinde();
     QTimer::singleShot(30000, &app, &QCoreApplication::quit);
     QCoreApplication::exec();
-    pruefe(fertig, "Qt-Kopf: der Tester hat die Aktion ende gerufen");
-    if (!fertig) std::printf("info %s\n", qUtf8Printable(steuerung->letzterFehler()));
+    check(finished, "Qt-Kopf: der Tester hat die Aktion ende gerufen");
+    if (!finished) std::printf("info %s\n", qUtf8Printable(steuerung->letzterFehler()));
     std::fflush(stdout);
-    return g_fehler;
+    return g_failures;
 }

@@ -1,8 +1,8 @@
-// Der kleine JSON-Leser und -Schreiber der DLL (Spezifikation §4, „Rahmen").
+// The small JSON reader and writer of the DLL (specification §4, "Frame").
 //
-// Gelesen wird nur die oberste Ebene einer Nachricht: Schlüssel → Rohtext des
-// Werts. Was darunter liegt (die Argumente einer Aktion), reicht die DLL als
-// Text weiter, ohne es zu deuten.
+// Only the top level of a message is read: key → raw text of the value. What lies
+// below (the arguments of an action) the DLL passes on as text without
+// interpreting it.
 
 #pragma once
 
@@ -12,14 +12,14 @@
 
 namespace sts::json
 {
-    // "…" mit Anführungszeichen, für JSON maskiert. Eingabe ist UTF-8.
-    std::string zitiert(std::string_view text);
+    // "…" with quotation marks, escaped for JSON. The input is UTF-8.
+    std::string quoted(std::string_view text);
 
-    // Zerlegt ein Objekt. false, wenn der Text kein wohlgeformtes Objekt ist.
-    bool zerlege(std::string_view text, std::map<std::string, std::string>& felder);
+    // Takes an object apart. false if the text is no well-formed object.
+    bool parse(std::string_view text, std::map<std::string, std::string>& fields);
 
-    // Rohtext eines Werts als Zeichenkette lesen; false, wenn es keine ist.
-    bool alsText(std::string_view roh, std::string& aus);
-    // Rohtext als ganze Zahl; false, wenn es keine ist.
-    bool alsZahl(std::string_view roh, long long& aus);
+    // Read the raw text of a value as a string; false if it is none.
+    bool asText(std::string_view raw, std::string& out);
+    // Raw text as an integer; false if it is none.
+    bool asNumber(std::string_view raw, long long& out);
 }

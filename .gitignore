@@ -1,14 +1,14 @@
-# Build und gefetchtes Build-System
+# Build and fetched build system
 /out/
 /.externals/
 /.vs/
 
-# lokale Pfade (QT_ROOT)
+# local paths (QT_ROOT)
 /CMakeUserPresets.json
 
-# Laeufe des Werkzeugs (Testlog, Report, Screenshots)
+# runs of the tool (test log, report, screenshots)
 sichttest-logs/
 
-# Claude: lokal (Projektkontext, Handover, Sessions, Sync-Hook)
+# Claude: local (project context, handover, sessions, sync hook)
 /CLAUDE.md
 /.claude/

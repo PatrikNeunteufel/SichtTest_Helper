@@ -48,10 +48,12 @@ SichtTest_Helper/
 ├── packaging/VERSION.in        Schablone der Datei VERSION im Paket
 ├── projects/exec/Sichttest/src/        das Werkzeug
 │   ├── main.cpp                Fenster, Aufrufe, Selbsttest
-│   ├── Protokoll.hpp/.cpp      Listen lesen, Testlog und Report schreiben (ohne Widgets)
-│   ├── Projekt.hpp/.cpp        die Projektdatei sichttest.projekt.json
-│   ├── Steuerung.hpp/.cpp      Anwendungen annehmen, Aktionen aufrufen
-│   └── Kanal.hpp/.cpp          die Pipe, auf der das Werkzeug lauscht
+│   ├── Protocol.hpp/.cpp       Listen lesen, Testlog und Report schreiben (ohne Widgets)
+│   ├── Project.hpp/.cpp        die Projektdatei sichttest.projekt.json
+│   ├── Results.hpp/.cpp        die Ergebnis-DB einer Ablage
+│   ├── Indicator.hpp/.cpp      der Nachtest-Indikator
+│   ├── AppControl.hpp/.cpp     Anwendungen annehmen, Aktionen aufrufen
+│   └── Channel.hpp/.cpp        die Pipe, auf der das Werkzeug lauscht
 ├── projects/libs/SichttestSteuerung/   die DLL für die geprüfte Anwendung (ohne Qt)
 │   ├── include/                die drei Köpfe: C, C++, Qt
 │   └── src/                    Kanal, Protokoll, Schnittstelle

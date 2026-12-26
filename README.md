@@ -50,10 +50,12 @@ SichtTest_Helper/
 ├── packaging/VERSION.in        template of the file VERSION in the package
 ├── projects/exec/Sichttest/src/        the tool
 │   ├── main.cpp                window, command line, self-test
-│   ├── Protokoll.hpp/.cpp      reading lists, writing test log and report (no widgets)
-│   ├── Projekt.hpp/.cpp        the project file sichttest.projekt.json
-│   ├── Steuerung.hpp/.cpp      accepting applications, calling actions
-│   └── Kanal.hpp/.cpp          the pipe the tool listens on
+│   ├── Protocol.hpp/.cpp       reading lists, writing test log and report (no widgets)
+│   ├── Project.hpp/.cpp        the project file sichttest.projekt.json
+│   ├── Results.hpp/.cpp        the result database of a storage
+│   ├── Indicator.hpp/.cpp      the retest indicator
+│   ├── AppControl.hpp/.cpp     accepting applications, calling actions
+│   └── Channel.hpp/.cpp        the pipe the tool listens on
 ├── projects/libs/SichttestSteuerung/   the DLL for the application under test (no Qt)
 │   ├── include/                the three headers: C, C++, Qt
 │   └── src/                    channel, protocol, interface

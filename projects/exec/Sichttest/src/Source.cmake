@@ -3,7 +3,7 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/Sichttest/src/Source.cmake
-# Target:   Sichttest — Fenster zum Abhaken einer Sichttest-Liste (Session 93)
+# Target:   Sichttest — window for ticking off a list of visual tests
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -16,24 +16,24 @@ dbg(${DBG_OFTEN}
 
 set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/main.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Ergebnis.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Indikator.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Kanal.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Projekt.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Protokoll.cpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Steuerung.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Results.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Indicator.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Channel.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Project.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Protocol.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/AppControl.cpp"
 )
 
 set(_local_headers
-    "${CMAKE_CURRENT_LIST_DIR}/Ergebnis.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Indikator.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Kanal.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Projekt.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Protokoll.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/Steuerung.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Results.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Indicator.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Channel.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Project.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Protocol.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/AppControl.hpp"
 )
 
-# Nur der Kopf der DLL (Fassungen von S und P): der Tester lädt die DLL nie.
+# Only the header of the DLL (versions of S and P): the tester never loads the DLL.
 set(_local_includes
     "${CMAKE_CURRENT_LIST_DIR}"
     "${CMAKE_SOURCE_DIR}/projects/libs/SichttestSteuerung/include"

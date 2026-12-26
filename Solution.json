@@ -29,7 +29,7 @@
     "libraries": [
         {
             "name": "SichttestSteuerung",
-            "description": "DLL zur Steuerung der geprüften Anwendung: Kanal zum Tester über eine benannte Pipe, ohne Qt",
+            "description": "DLL for controlling the application under test: channel to the tester through a named pipe, without Qt",
             "skip": false,
             "type": "SHARED",
             "output_name": "SichttestSteuerung1",
@@ -43,7 +43,7 @@
     "executables": [
         {
             "name": "Gegenprobe",
-            "description": "Anwendung ohne Qt für den Selbsttest: lädt die DLL zur Laufzeit und verbindet sich mit dem Tester",
+            "description": "Application without Qt for the self-test: loads the DLL at run time and connects to the tester",
             "skip": false,
             "type": "CONSOLE",
             "path": "projects/exec/Gegenprobe/src",
@@ -54,7 +54,7 @@
         },
         {
             "name": "GegenprobeQt",
-            "description": "Qt-Anwendung für den Selbsttest: benutzt sichttest_steuerung_qt.hpp wie eine geprüfte Anwendung",
+            "description": "Qt application for the self-test: uses sichttest_steuerung_qt.hpp like an application under test",
             "skip": false,
             "type": "CONSOLE",
             "path": "projects/exec/GegenprobeQt/src",
@@ -64,7 +64,7 @@
         },
         {
             "name": "Sichttest",
-            "description": "Fenster zum Abhaken einer Sichttest-Liste: liest Markdown-Checklisten und *.testprotokoll.json, schreibt Testlog, Report und Screenshots neben die Liste",
+            "description": "Window for ticking off a list of visual tests: reads Markdown checklists and *.testprotokoll.json, writes test log, report and screenshots next to the list",
             "skip": false,
             "type": "GUI",
             "path": "projects/exec/Sichttest/src",

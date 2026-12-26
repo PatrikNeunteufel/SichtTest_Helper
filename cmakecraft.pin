@@ -1,15 +1,15 @@
 # ==============================================================================
-# cmakecraft.pin — welche CMakeCraft-Version dieses Projekt verwendet
+# cmakecraft.pin — the CMakeCraft version this project uses
 # ==============================================================================
-# Version wechseln = diese Datei aendern + committen ("Sync" per Tag-Bump).
-# Notfall (Fix noch ohne Tag): CMAKECRAFT_VERSION auf einen Branch setzen,
-# nach dem Release wieder auf einen Tag pinnen.
-# Verfahren: CMakeCraft/docs/de/guide/userguides/Neues_Projekt_Guide.md §5
+# Change the version = change this file + commit.
+# Emergency (fix without a tag yet): set CMAKECRAFT_VERSION to a branch and pin
+# it to a tag again after the release.
+# Procedure: CMakeCraft/docs/de/guide/userguides/Neues_Projekt_Guide.md §5
 # ==============================================================================
 
 set(CMAKECRAFT_VERSION "v0.20.0")
 set(CMAKECRAFT_GIT_URL "https://github.com/PatrikNeunteufel/CMakeCraft.git")
 
-# Fallback-Quellen, wenn die GIT_URL nicht erreichbar ist (Reihenfolge!).
-# Relative Pfade beziehen sich auf den Projekt-Root.
+# Fallback sources if the GIT_URL cannot be reached (the order matters).
+# Relative paths count from the project root.
 set(CMAKECRAFT_FALLBACK_PATHS "../CMakeCraft")

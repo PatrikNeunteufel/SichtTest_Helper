@@ -3,7 +3,7 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/Gegenprobe/src/Source.cmake
-# Target:   Gegenprobe — Anwendung ohne Qt, lädt die DLL zur Laufzeit (Selbsttest)
+# Target:   Gegenprobe — application without Qt, loads the DLL at run time (self-test)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -21,7 +21,7 @@ set(_local_sources
 set(_local_headers
 )
 
-# Nur der Kopf: die Gegenprobe linkt nicht gegen die DLL, sie lädt sie zur Laufzeit.
+# Only the header: the probe is not linked against the DLL, it loads it at run time.
 set(_local_includes
     "${CMAKE_CURRENT_LIST_DIR}"
     "${CMAKE_SOURCE_DIR}/projects/libs/SichttestSteuerung/include"
