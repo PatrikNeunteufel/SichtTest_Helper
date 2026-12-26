@@ -20,8 +20,8 @@ always given by the human.
   [docs/Specification.md](docs/Specification.md)
 - **What each version added:** [CHANGELOG.md](CHANGELOG.md)
 
-The user interface, the list keywords and the identifiers of the interface are German (for
-example `aktion:` in a list, the button **▶ Herstellen**). This documentation quotes them as they
+The user interface and the identifiers of the interface are German (for example
+`sts_melde_aktion`, the button **▶ Herstellen**). This documentation quotes them as they
 are and gives the meaning on first use; the
 [glossary](docs/Specification.md#glossary) collects them.
 
@@ -51,7 +51,7 @@ SichtTest_Helper/
 ├── projects/exec/Sichttest/src/        the tool
 │   ├── main.cpp                window, command line, self-test
 │   ├── Protocol.hpp/.cpp       reading lists, writing test log and report (no widgets)
-│   ├── Project.hpp/.cpp        the project file sichttest.projekt.json
+│   ├── Project.hpp/.cpp        the project file sichttest.project.json
 │   ├── Results.hpp/.cpp        the result database of a storage
 │   ├── Indicator.hpp/.cpp      the retest indicator
 │   ├── AppControl.hpp/.cpp     accepting applications, calling actions
@@ -108,10 +108,10 @@ Sichttest --steuerung
 
 - Without an argument: the folder and list used last; on the very first start the folder
   `.claude/handover`, searched upwards from the working directory or from the executable.
-- If the folder or one above it contains a folder `.sichttest` with a `sichttest.projekt.json`,
+- If the folder or one above it contains a folder `.sichttest` with a `sichttest.project.json`,
   its lists and storage apply (see “Project file”).
 - A project file named explicitly must also lie in a folder `.sichttest`; its name is free but
-  must end in `.projekt.json`.
+  must end in `.project.json`.
 - `--steuerung` (“control”): this is how the DLL of the application under test starts the tool
   when none is listening. The tool then opens the lists of that application's project.
 - `--pruefe` (“check”) prints the recognised steps to standard output.
@@ -136,9 +136,9 @@ numbers the items (`P7`). Checkmarks in the file are the starting state: `[x]` P
 `[-]` skipped. An executable in backticks in the preamble is recognised. **The list itself is
 never modified.**
 
-**`*.testprotokoll.json`** — the same list as JSON: `title`, `description` and `steps`, each step
+**`*.testprotocol.json`** — the same list as JSON: `title`, `description` and `steps`, each step
 with `id`, `section`, `title`, `text`
-(example: [examples/Example.testprotokoll.json](examples/Example.testprotokoll.json)).
+(example: [examples/Example.testprotocol.json](examples/Example.testprotocol.json)).
 
 ### Actions
 
@@ -149,23 +149,23 @@ An item can carry actions that the tool triggers in the application under test (
 without actions.
 
 ```markdown
-**Anwendung:** MyApp
+**Application:** MyApp
 
-- [ ] **A0 Vorbereiten:** Load the template, then switch editing on.
-      `aktion: vorlage_laden datei="presets\view A.tpl"` `aktion: bearbeiten an`
-- [ ] **A1 The marker sits at its time:** Set the marker to 0:20. `aktion: marke zeit=0:20`
-- [ ] **A2 Like A0, but without editing:** … `aktion: @A0` `aktion: bearbeiten aus`
+- [ ] **A0 Prepare:** Load the template, then switch editing on.
+      `action: vorlage_laden datei="presets\view A.tpl"` `action: bearbeiten an`
+- [ ] **A1 The marker sits at its time:** Set the marker to 0:20. `action: marke zeit=0:20`
+- [ ] **A2 Like A0, but without editing:** … `action: @A0` `action: bearbeiten aus`
 ```
 
-- Form: `` `aktion: <name> [value] [key=value …]` `` (`aktion` = action); values containing spaces
+- Form: `` `action: <name> [value] [key=value …]` ``; values containing spaces
   go in `"…"`. A value without a key arrives as argument `wert` (“value”). The window does not
   show these snippets in the text.
-- An item whose title starts with **Vorbereiten** (“prepare”) is a preparation: no verdict, but
+- An item whose title starts with **Prepare** is a preparation: no verdict, but
   **▶ Ausführen** (run) and **Weiter →** (next); it is not counted. Before the first section it
   applies to the whole list.
 - The actions of an ordinary item run only on **▶ Herstellen** (“establish”).
   **↺ Vorbereitung** repeats the preparation of the section.
-- `` `aktion: @A0` `` runs the actions of item `A0` at this point.
+- `` `action: @A0` `` runs the actions of item `A0` at this point.
 - Before actions that may discard unsaved work, the tool asks. The checkbox
   **In dieser Sitzung nicht mehr fragen** (“don't ask again in this session”) turns this off until
   the tool is closed.
@@ -174,54 +174,58 @@ without actions.
   restarting.
 - If an action fails or the application does not know it, the message appears in red at the item,
   with the manual step as text below it. The run never stops; the verdict stays with the human.
-- In JSON: `"anwendung"` (application), `"vorbereitung": [ … ]` (preparation) at the root, per step
-  `"aktionen": [ { "aktion": …, "mit": { … }, "text": …, "frist": seconds } ]`, `"kind": "prep"` for
-  a preparation, `"nachbereitung": [ … ]` (teardown) at the root for the end of the run.
+- In JSON: `"application"`, `"preparation": [ … ]` at the root, per step
+  `"actions": [ { "action": …, "arguments": { … }, "text": …, "timeout": seconds } ]`, `"kind": "prep"` for
+  a preparation, `"teardown": [ … ]` at the root for the end of the run.
 
 ### Project file
 
-The file `.sichttest/sichttest.projekt.json` in the root of the repository of the application
+The file `.sichttest/sichttest.project.json` in the root of the repository of the application
 under test tells the tool what it needs to know about the project (description:
 [Specification, “The project file”](docs/Specification.md#7-the-project-file), template:
-[templates/.sichttest/sichttest.projekt.json](templates/.sichttest/sichttest.projekt.json)).
+[templates/.sichttest/sichttest.project.json](templates/.sichttest/sichttest.project.json)).
 Paths are relative to the root, the folder above `.sichttest`; unknown keys are ignored. A project
 file that does not lie in a folder `.sichttest` is not loaded, and the tool says so.
 
 ```json
 {
-  "schema": 1,
-  "anwendung": "MyApp",
-  "start": { "exe": "out/build/MyApp.exe", "argumente": ["--testing"] },
-  "listen": [
-    { "ordner": "tests/sichttest", "ablage": "tests/sichttest-logs" },
-    { "ordner": "docs", "muster": "Sichttest_*.md" }
+  "schema": 2,
+  "application": "MyApp",
+  "start": { "exe": "out/build/MyApp.exe", "arguments": ["--testing"] },
+  "lists": [
+    { "folder": "tests/sichttest", "storage": "tests/sichttest-logs" },
+    { "folder": "docs", "pattern": "Sichttest_*.md" }
   ],
-  "abbildung": { "tab": "tab_zeigen titel", "setup.open": "datei_oeffnen pfad" }
+  "mapping": { "tab": "tab_zeigen titel", "setup.open": "datei_oeffnen pfad" }
 }
 ```
 
 | Key | Meaning | if missing |
 |---|---|---|
-| `anwendung` | name the application reports itself with; applies to lists that name none | the application connected last |
+| `application` | name the application reports itself with; applies to lists that name none | the application connected last |
 | `start` | how **▶ Exe starten** (start exe) launches the application | the executable from the list, without arguments |
-| `listen[]` | folders with lists (or single lists), each with `ablage` (storage) and `muster` (file pattern) | the project root, storage `sichttest-logs/` in the root |
-| `abbildung` | which action a field of the JSON format triggers (“mapping”) | the field is read and shown as text |
-| `gewichtung` | files of the retest indicator (“weighting”): `{ "hand": [ … ], "git": [ … ] }`; even empty (`{}`) it switches the indicator on | no indicator |
+| `lists[]` | folders with lists (or single lists), each with `storage` and `pattern` (file pattern) | the project root, storage `sichttest-logs/` in the root |
+| `mapping` | which action a field of the JSON format triggers | the field is read and shown as text |
+| `weighting` | files of the retest indicator: `{ "manual": [ … ], "git": [ … ] }`; even empty (`{}`) it switches the indicator on | no indicator |
 
-The JSON format knows a few fields that become actions only through `abbildung`:
-`setup.close_all_tabs`, `setup.open`, `test_db` and `test_db.ende` (preparation and teardown of
-the list), `tab` and `restart` (at a step). Every key of `abbildung` is also a link in the text
+The earlier German form (`sichttest.projekt.json` with `anwendung`, `listen`, …, lists with
+`aktion:`, `*.testprotokoll.json`) is still read; testers up to v0.4.0 read only that one. All names:
+[Specification §7.2](docs/Specification.md#72-the-german-form).
+
+The JSON format knows a few fields that become actions only through `mapping`:
+`setup.close_all_tabs`, `setup.open`, `test_db` and `test_db.end` (preparation and teardown of
+the list), `tab` and `restart` (at a step). Every key of `mapping` is also a link in the text
 (`tab:<title>`, `sql:<query>`, `datei:<path>` …, see below). Which action a field triggers is
 decided by the project file alone; the tool knows no action name of any application.
 
 ### Links in the text of a step
 
-The text of a step is Markdown, in both list formats. **Every key of `abbildung` is also a
+The text of a step is Markdown, in both list formats. **Every key of `mapping` is also a
 link:** `[Text](<key>:<value>)` triggers the action the project file assigns to the key, and the
-value goes along as its first argument. A scheme that `abbildung` does not name (`https:` …)
+value goes along as its first argument. A scheme that `mapping` does not name (`https:` …)
 opens outside as usual.
 
-| Written in the text | One click | Line in `abbildung` (example) |
+| Written in the text | One click | Line in `mapping` (example) |
 |---|---|---|
 | `[Database](tab:Database)` | brings the tab with this title to the front | `"tab": "tab_zeigen titel"` |
 | `[Query](sql:SELECT%20*%20FROM%20t)` | puts the query on the clipboard and hands it to the application | `"sql": "sql_einfuegen sql"` |
@@ -234,7 +238,7 @@ key freely.
   link ends there. `tab://Title` is the same as `tab:Title`. A key can serve as a link if it starts
   with a letter and contains only lower-case letters, digits, `.`, `+` and `-` (`setup.open:`
   works, `test_db:` does not because of the underscore).
-- **Argument:** the value goes along under the first key the `abbildung` line names after the
+- **Argument:** the value goes along under the first key the `mapping` line names after the
   action (`pfad` for `"datei": "datei_oeffnen pfad"`); if it names none, the key is `wert`.
 - **Connected:** the action runs as with **▶ Herstellen**; the application's answer appears in the
   line next to the action buttons, and the test log records the call under `actions` of the step
@@ -249,11 +253,11 @@ key freely.
 If a step carries the field `tab`, the tab also appears as a link **Tab: …** in the line below the
 title; a click does the same as the link in the text.
 
-An `abbildung` line names, after the action, the keys that go along as arguments
+A `mapping` line names, after the action, the keys that go along as arguments
 (`"test_db": "testdb_einrichten name seed"`); they come unchanged from the field of the list. The
-key **`fortgesetzt`** (“resumed”) is predefined: the tool fills it with `true` when the run
-already carries a verdict, otherwise with `false`. When the action from `test_db` answers `ok`,
-the test log says `test_db.active: true`; after an `ok` of the action from `test_db.ende` it says
+key **`resumed`** is predefined: the tool fills it with `true` when the run already carries a
+verdict, otherwise with `false`; the application receives it as `fortgesetzt` (protocol P 1). When the action from `test_db` answers `ok`,
+the test log says `test_db.active: true`; after an `ok` of the action from `test_db.end` it says
 `false`.
 
 Before each call the tool allows the application to bring its window or a dialog to the front.
@@ -263,11 +267,11 @@ when nothing is rated yet but an action of the preparation has already run.
 
 **States of the application.** An application can report what it has set up and what of it is
 still standing (`meldeZustand("test_db", true, "mytestdb")` in the headers). A teardown action
-names with `"wenn": "test_db"` (“if”) — in the `abbildung` as
-`"test_db.ende": "testdb_abbauen wenn=test_db"` — what it is for. If such a state is standing, the
+names with `"when": "test_db"` — in the `mapping` as
+`"test_db.end": "testdb_abbauen when=test_db"` — what it is for. If such a state is standing, the
 tool shows it right after connecting as a line with the button **Nachbereitung ausführen** (“run
 teardown”), even when it is left over from an earlier run; the test log records under `zustaende`
-what the application reported last. The value `{fortgesetzt}` in the arguments of an action is
+what the application reported last. The value `{resumed}` in the arguments of an action is
 replaced by true or false at call time.
 
 **Build at the verdict.** Every rated step carries `build` in the test log, with the executable
@@ -298,7 +302,7 @@ without a connection keeps what its test log already names.
 
 ## Retest indicator
 
-If the project file names `gewichtung`, the tool shows at every open step how urgently it should
+If the project file names `weighting`, the tool shows at every open step how urgently it should
 be tested again: **🔴** urgent (from 0.7), **🟡** recommended (from 0.3), no mark: not critical.
 The reason is shown at the step; the list selection shows the number of 🔴 and 🟡 per list. A step
 counts as tested on the day its verdict was given — even in a run that began weeks earlier; the
@@ -316,8 +320,8 @@ Skipped does not count as tested. The last result per step identifier comes from
 database of the storage, across all lists. The comparison is against the build the Pass was given
 against.
 
-The **hand file** (`hand`) is maintained by whoever changes the code (template:
-[templates/test-gewichtung.json](templates/test-gewichtung.json)):
+The **hand file** (`manual`) is maintained by whoever changes the code (template:
+[templates/test-weighting.json](templates/test-weighting.json)):
 
 ```json
 { "auto_weight": 0.5,
@@ -330,7 +334,7 @@ The **hand file** (`hand`) is maintained by whoever changes the code (template:
 `areas` of the list (JSON format). The **git file** (`git`) is written by a git hook: per area the
 most recent commit that touched its `paths`. The hook is in the package under `werkzeuge/` (run
 `install_hooks.ps1` once per clone in the application's repository; needs Python); it reads the
-paths from the project file — the first file under `hand` belongs to the first under `git`, and so
+paths from the project file — the first file under `manual` belongs to the first under `git`, and so
 on. The git file is local to the machine and does not belong in the repository.
 
 **↷ Unkritische überspringen** (“skip non-critical”) marks all open steps below 0.3 as skipped;

@@ -1,0 +1,35 @@
+{
+  "_about": "Project file for Sichttest. Copy to <your repo>/.sichttest/sichttest.project.json. All paths are relative to the repo root (the folder above .sichttest). Keys starting with _ are ignored; delete what you do not need. Specification: docs/Specification.md, section 7.",
+
+  "schema": 2,
+
+  "_application": "Name your application reports in sts_konfig.anwendung / Steuerung::lade(). Lists without their own **Application:** line use it.",
+  "application": "MyApp",
+
+  "_start": "How the tool starts the application if none has connected yet in this session. Remove to start it by hand.",
+  "start": { "exe": "out/build/release/MyApp.exe", "arguments": ["--testing"] },
+
+  "_lists": "Folders (or single files) with lists. storage = where test logs, reports, screenshots and testergebnisse.sqlite go. pattern = optional file pattern. A folder that does not exist is skipped silently.",
+  "lists": [
+    { "folder": "tests/sichttest", "storage": "tests/sichttest-logs" },
+    { "folder": "docs", "pattern": "Sichttest_*.md", "storage": "tests/sichttest-logs" }
+  ],
+
+  "_weighting": "Switches the retest indicator on (even with empty arrays). manual = files you maintain (template: templates/test-weighting.json); git = files the git hook writes, local to the machine, not versioned. manual[i] belongs to git[i].",
+  "weighting": {
+    "manual": [ "tests/sichttest/test-weighting.json" ],
+    "git":  [ "tests/sichttest/gitWeighting.json" ]
+  },
+
+  "_mapping": "Only needed if your JSON lists use the fields setup.*, tab, restart, sql, test_db, test_db.ende, or if you want your own link schemes. Value: action name, then the keys passed on as arguments. resumed is filled by the tool (true when the run is being resumed). when=<state> ties a teardown to a state your application reports.",
+  "mapping": {
+    "setup.close_all_tabs": "close_all_tabs",
+    "setup.open":           "open_file path",
+    "tab":                  "show_tab title",
+    "restart":              "restart",
+    "sql":                  "insert_sql sql",
+    "file":                 "open_file path",
+    "test_db":              "testdb_setup name seed resumed",
+    "test_db.end":          "testdb_teardown when=test_db"
+  }
+}

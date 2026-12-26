@@ -1,5 +1,6 @@
 #include "Protocol.hpp"
 
+#include "Keys.hpp"
 #include "Project.hpp"
 
 #include <QDateTime>
@@ -95,11 +96,11 @@ namespace sichttest
                      s.value(QStringLiteral("title")).toString());
         }
 
-        // Take the code pieces `aktion: …` out of the text of an item (§6.1): they are not shown
+        // Take the code pieces `action: …` out of the text of an item (§6.1): they are not shown
         // in the window, in every other viewer they are unobtrusive code.
         QString takeActionsOut(QString text, QJsonArray& actions)
         {
-            static const QRegularExpression piece(QStringLiteral(R"(`\s*aktion:\s*([^`]*)`)"));
+            static const QRegularExpression piece(QStringLiteral(R"(`\s*(?:action|aktion):\s*([^`]*)`)"));
             static const QRegularExpression gapRe(QStringLiteral(R"([ \t]{2,})"));
             auto it = piece.globalMatch(text);
             while (it.hasNext())
@@ -110,6 +111,36 @@ namespace sichttest
             text.remove(piece);
             text.replace(gapRe, QStringLiteral(" "));
             return text.trimmed();
+        }
+
+        // "Prepare …" or "Vorbereiten …"; "Prepared …" is an ordinary item.
+        bool isPreparationTitle(const QString& title)
+        {
+            static const QRegularExpression re(QStringLiteral(R"(^(?:prepare\b|vorbereiten))"),
+                                               QRegularExpression::CaseInsensitiveOption);
+            return re.match(title).hasMatch();
+        }
+
+        // Bring the actions of a JSON list to the form the tester works with and the test log
+        // carries. Only the keys of the entry itself: the arguments belong to the application.
+        QJsonArray readActions(const QJsonValue& list)
+        {
+            struct Name { const char* file; const char* here; };
+            static constexpr Name names[] = { { "action", "aktion" }, { "arguments", "mit" },
+                                              { "timeout", "frist" }, { "when", "wenn" } };
+            QJsonArray out;
+            const QJsonArray actions = list.toArray();
+            for (const QJsonValue& v : actions)
+            {
+                QJsonObject a = v.toObject();
+                for (const Name& n : names)
+                {
+                    const QJsonValue value = a.take(QLatin1String(n.file));
+                    if (!value.isUndefined()) a.insert(QLatin1String(n.here), value);
+                }
+                out.append(a);
+            }
+            return out;
         }
 
         void makePreparation(QJsonObject& s)
@@ -271,7 +302,7 @@ namespace sichttest
             s.insert(QStringLiteral("remark"), QString());
             s.insert(QStringLiteral("screenshots"), QJsonArray());
             if (!actions.isEmpty()) s.insert(QStringLiteral("aktionen"), actions);
-            if (title.startsWith(QLatin1String("Vorbereiten"), Qt::CaseInsensitive)) makePreparation(s);
+            if (isPreparationTitle(title)) makePreparation(s);
             p.steps.append(s);
         };
 
@@ -326,7 +357,7 @@ namespace sichttest
 
         p.description = preamble.join(QLatin1Char('\n')).trimmed();
         p.exe = findExe(p.description);
-        static const QRegularExpression application(QStringLiteral(R"(\*\*Anwendung:\*\*\s*([^\s·`*]+))"));
+        static const QRegularExpression application(QStringLiteral(R"(\*\*(?:Application|Anwendung):\*\*\s*([^\s·`*]+))"));
         p.application = application.match(p.description).captured(1);
         makeIdsUnique(p.steps);
         checkReferences(p);
@@ -340,12 +371,12 @@ namespace sichttest
         p.title = root_.value(QStringLiteral("title")).toString(QFileInfo(path).completeBaseName());
         p.description = root_.value(QStringLiteral("description")).toString();
         p.exe = root_.value(QStringLiteral("exe")).toString(findExe(p.description));
-        p.application = root_.value(QStringLiteral("anwendung")).toString();
-        p.teardown = root_.value(QStringLiteral("nachbereitung")).toArray();
+        p.application = pick(root_, "application", "anwendung").toString();
+        p.teardown = readActions(pick(root_, "teardown", "nachbereitung"));
 
         // What has to be set up for the whole list becomes an item before the first section.
         // The fields of the JSON format (§6.2) always stand there as text; they trigger an action
-        // only if the project file names one under "abbildung".
+        // only if the project file names one under "mapping".
         QJsonArray preparation;
         QStringList texts;
         auto makeAction = [](const char* field, const QString& text, const std::function<QJsonValue(const QString&)>& value) {
@@ -353,10 +384,14 @@ namespace sichttest
             QString condition;
             QStringList keys;
             if (!mapping(project(), QLatin1String(field), action, keys, &condition)) return QJsonObject();
-            // "fortgesetzt" is predefined: no field of the list, the tester fills it at the call (§7).
+            // "resumed" is predefined: no field of the list, the tester fills it at the call (§7).
+            // Protocol P 1 names the argument "fortgesetzt".
             QJsonObject args;
             for (const QString& k : std::as_const(keys))
-                args.insert(k, k == QLatin1String("fortgesetzt") ? QJsonValue(false) : value(k));
+            {
+                if (isResumedKey(k)) args.insert(QStringLiteral("fortgesetzt"), false);
+                else args.insert(k, value(k));
+            }
             QJsonObject a{ { QStringLiteral("aktion"), action }, { QStringLiteral("mit"), args },
                            { QStringLiteral("text"), text }, { QStringLiteral("feld"), QLatin1String(field) } };
             if (!condition.isEmpty()) a.insert(QStringLiteral("wenn"), condition);
@@ -372,7 +407,7 @@ namespace sichttest
             texts.append(QStringLiteral("- ") + text);
             const QJsonObject a = makeAction("test_db", text, [&p](const QString& k) { return p.testDb.value(k); });
             if (!a.isEmpty()) preparation.append(a);
-            const QJsonObject end = makeAction("test_db.ende", QStringLiteral("Test-DB abbauen"),
+            const QJsonObject end = makeAction("test_db.end", QStringLiteral("Test-DB abbauen"),
                                            [](const QString&) { return QJsonValue(); });
             if (!end.isEmpty()) p.teardown.append(end);
         }
@@ -392,7 +427,7 @@ namespace sichttest
             const QJsonObject a = makeAction("setup.open", text, [&v](const QString&) { return v; });
             if (!a.isEmpty()) preparation.append(a);
         }
-        const QJsonArray own = root_.value(QStringLiteral("vorbereitung")).toArray();
+        const QJsonArray own = readActions(pick(root_, "preparation", "vorbereitung"));
         for (const QJsonValue& v : own)
         {
             const QString t = v.toObject().value(QStringLiteral("text")).toString();
@@ -419,7 +454,10 @@ namespace sichttest
             QJsonObject s = v.toObject();
             if (isPreparation(s)) makePreparation(s);
             // "tab" and "restart": an action if there is a mapping, otherwise only shown.
-            QJsonArray actions = s.value(QStringLiteral("aktionen")).toArray();
+            // In a list "actions" are the actions of the step; in the test log the triggered ones.
+            QJsonArray actions = readActions(pick(s, "actions", "aktionen"));
+            s.remove(QStringLiteral("actions"));
+            s.remove(QStringLiteral("aktionen"));
             const QString tab = s.value(QStringLiteral("tab")).toString();
             if (!tab.isEmpty())
             {
@@ -752,7 +790,7 @@ namespace sichttest
     QString logStem(const QString& protocolPath)
     {
         QString name = QFileInfo(protocolPath).fileName();
-        for (const char* suffix : { ".testprotokoll.json", ".json", ".md" })
+        for (const char* suffix : { ".testprotocol.json", ".testprotokoll.json", ".json", ".md" })
             if (name.endsWith(QLatin1String(suffix), Qt::CaseInsensitive))
             {
                 name.chop(int(qstrlen(suffix)));
@@ -780,7 +818,8 @@ namespace sichttest
         QStringList found;
         const QDir d(folder);
         const QStringList names = d.entryList(
-            pattern.isEmpty() ? QStringList{ QStringLiteral("*.testprotokoll.json"), QStringLiteral("*.md") }
+            pattern.isEmpty() ? QStringList{ QStringLiteral("*.testprotocol.json"),
+                                             QStringLiteral("*.testprotokoll.json"), QStringLiteral("*.md") }
                              : QStringList{ pattern },
             QDir::Files, QDir::Name | QDir::Reversed);
         for (const QString& name : names)

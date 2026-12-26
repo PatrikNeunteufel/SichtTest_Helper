@@ -1,5 +1,5 @@
 {
-  "_about": "Hand file of the retest indicator, named in gewichtung.hand of the project file. Maintained by whoever changes the code. A step names its areas in the field areas of a JSON list. Keys starting with _ are ignored.",
+  "_about": "Manual file of the retest indicator, named in weighting.manual of the project file. Maintained by whoever changes the code. A step names its areas in the field areas of a JSON list. Keys starting with _ are ignored.",
 
   "auto_weight": 0.5,
 

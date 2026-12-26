@@ -18,9 +18,9 @@ namespace sichttest::indicator
 {
     struct Weighting
     {
-        bool active = false;   // the project file names `gewichtung` (even empty): there is an indicator
-        QJsonObject manual;     // merged from gewichtung.hand[]: areas, retest_steps, auto_weight
-        QJsonObject git;      // merged from gewichtung.git[]: areas
+        bool active = false;   // the project file names `weighting` (even empty): there is an indicator
+        QJsonObject manual;     // merged from weighting.manual[]: areas, retest_steps, auto_weight
+        QJsonObject git;      // merged from weighting.git[]: areas
     };
 
     // Read the files the project file names and merge them per layer: `areas` and

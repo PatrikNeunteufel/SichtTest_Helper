@@ -1,33 +1,33 @@
 # Visual test: <feature>
 
-**Anwendung:** MyApp · **Exe:** `out\build\release\MyApp.exe`
+**Application:** MyApp · **Exe:** `out\build\release\MyApp.exe`
 
 <!--
-Template of a Markdown list for Sichttest. Copy it into a folder named under "listen"
-in .sichttest/sichttest.projekt.json and replace the placeholders.
+Template of a Markdown list for Sichttest. Copy it into a folder named under "lists"
+in .sichttest/sichttest.project.json and replace the placeholders.
 
-Fixed keywords (the tool recognises them in German):
-  **Anwendung:**  name the application reports itself with (optional with one application)
-  Vorbereiten     an item whose title starts with it is a preparation: no verdict
-  `aktion: …`     an action the tool triggers; the text of the item stays the manual fallback
-  `aktion: @V0`   runs the actions of item V0 at this point
+Fixed keywords:
+  **Application:**  name the application reports itself with (optional with one application)
+  Prepare           an item whose title starts with it is a preparation: no verdict
+  `action: …`       an action the tool triggers; the text of the item stays the manual fallback
+  `action: @V0`     runs the actions of item V0 at this point
 
 The action names (open_file, load_template, …) belong to your application:
 it registers them; the tool knows none of them.
 Starting state per item: [ ] open, [x] Pass, [!] Fail, [-] skipped.
 -->
 
-- [ ] **V0 Vorbereiten:** Start MyApp and open the demo project.
-      `aktion: open_file path="examples\demo.myproj"`
+- [ ] **V0 Prepare:** Start MyApp and open the demo project.
+      `action: open_file path="examples\demo.myproj"`
 
 ## A. <First section>
 
-- [ ] **A0 Vorbereiten:** Load template A, then switch **Edit** on.
-      `aktion: load_template file="presets\a.tpl"` `aktion: edit on`
+- [ ] **A0 Prepare:** Load template A, then switch **Edit** on.
+      `action: load_template file="presets\a.tpl"` `action: edit on`
 - [ ] **A1 <What is checked>:** *Do:* <the manual step>. *See:* <what must be visible>.
-      `aktion: <action> <key>=<value>`
+      `action: <action> <key>=<value>`
 - [ ] **A2 Like A0, but without editing:** *Do:* reload the template, switch **Edit** off.
-      *See:* the handles are gone. `aktion: @A0` `aktion: edit off`
+      *See:* the handles are gone. `action: @A0` `action: edit off`
 - [ ] **A3 By hand only:** *Do:* make the window narrower at its right edge. *See:* the view
       does not wrap.
 

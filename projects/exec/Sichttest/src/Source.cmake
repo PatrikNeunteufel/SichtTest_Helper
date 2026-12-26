@@ -27,6 +27,7 @@ set(_local_sources
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/Results.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Indicator.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Keys.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Channel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Project.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Protocol.hpp"

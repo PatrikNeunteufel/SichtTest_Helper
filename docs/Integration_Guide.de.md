@@ -25,7 +25,7 @@ fügt nur hinzu, dass Punkte einer Liste Aktionen in ihr auslösen können.
 
 ## 1. Name und Aktionen
 
-**Der Name** (`anwendung`) ist der, unter dem sich MyApp beim Tester meldet. Listen und
+**Der Name** (`application`) ist der, unter dem sich MyApp beim Tester meldet. Listen und
 Projektdatei benutzen denselben Namen. Einmal wählen; er erscheint in den Testlogs.
 
 **Aktionen** sind, was eine Liste auslösen darf: eine Vorlage laden, ein Tab nach vorn holen, eine
@@ -113,28 +113,30 @@ Tester meldet dann „gestartet, aber nicht verbunden“.
 
 ## 4. Die Projektdatei
 
-[templates/.sichttest/sichttest.projekt.json](../templates/.sichttest/sichttest.projekt.json) nach
-`.sichttest/sichttest.projekt.json` im Root des Repos kopieren und versionieren. Alle Pfade gelten
+[templates/.sichttest/sichttest.project.json](../templates/.sichttest/sichttest.project.json) nach
+`.sichttest/sichttest.project.json` im Root des Repos kopieren und versionieren. Alle Pfade gelten
 ab dem Root des Repos.
 
-- `anwendung`: der Name aus Schritt 1.
+- `application`: der Name aus Schritt 1.
 - `start`: die Exe und `["--testing"]`, damit der Tester MyApp selbst starten kann.
-- `listen`: die Ordner mit den Listen, je mit ihrer `ablage` (für Testlogs, Reports, Screenshots
+- `lists`: die Ordner mit den Listen, je mit ihrer Ablage `storage` (für Testlogs, Reports, Screenshots
   und `testergebnisse.sqlite`). Die Ablagen in `.gitignore` aufnehmen, wenn Ergebnisse lokal
   bleiben sollen.
-- `abbildung`: nur, wenn die JSON-Listen die Felder `setup.*`, `tab`, `restart`, `sql`, `test_db`,
-  `test_db.ende` benutzen oder eigene Link-Schemata gewünscht sind (Schritt 5). Sonst weglassen.
+- `mapping`: nur, wenn die JSON-Listen die Felder `setup.*`, `tab`, `restart`, `sql`, `test_db`,
+  `test_db.end` benutzen oder eigene Link-Schemata gewünscht sind (Schritt 5). Sonst weglassen.
 
 ## 5. Listen
 
 **Markdown** ([templates/Sichttest_List.de.md](../templates/Sichttest_List.de.md)): eine
-gewöhnliche Checkliste; eine Aktion ist ein Code-Stück `` `aktion: <name> [schlüssel=wert …]` `` im
-Punkt, zu dem sie gehört. Ein Punkt mit dem Titel **Vorbereiten…** ist eine Vorbereitung ohne
-Urteil; `` `aktion: @A0` `` übernimmt die Aktionen des Punkts `A0`.
+gewöhnliche Checkliste; eine Aktion ist ein Code-Stück `` `action: <name> [schlüssel=wert …]` `` im
+Punkt, zu dem sie gehört. Ein Punkt mit dem Titel **Prepare …** oder **Vorbereiten …** ist eine Vorbereitung ohne
+Urteil; `` `action: @A0` `` übernimmt die Aktionen des Punkts `A0`. Die
+deutsche Form der festen Wörter wird weiter gelesen
+([Spezifikation §7.2](Specification.de.md#72-die-deutsche-form)).
 
-**JSON** ([templates/List.testprotokoll.json](../templates/List.testprotokoll.json)):
-`vorbereitung` und `nachbereitung` an der Wurzel, `aktionen` je Schritt, jede Aktion mit `aktion`,
-`mit` (Argumente) und `text` (der Handgriff). Eine Nachbereitung mit `"wenn": "test_db"` wird nur
+**JSON** ([templates/List.testprotocol.json](../templates/List.testprotocol.json)):
+`preparation` und `teardown` an der Wurzel, `actions` je Schritt, jede Aktion mit `action`,
+`arguments` und `text` (der Handgriff). Eine Nachbereitung mit `"when": "test_db"` wird nur
 angeboten, solange MyApp diesen Zustand als stehend meldet.
 
 Jeden Punkt so schreiben, dass ein Mensch ihn **ohne** die Aktion tun kann: der Text ist, was
@@ -142,18 +144,18 @@ erscheint, wenn MyApp nicht verbunden ist oder eine Aktion scheitert. Und den ge
 dem Menschen lassen — Aktionen stellen her, der Mensch prüft.
 
 **Ein vorhandenes JSON-Format.** Hat MyApp schon Testlisten mit Feldern wie `setup.open`, `tab`,
-`restart` oder `test_db`, bleiben sie: das Werkzeug liest diese Felder, und die `abbildung` der
-Projektdatei sagt, welche Aktion der Anwendung jedes auslöst. Jeder Schlüssel der `abbildung` ist
+`restart` oder `test_db`, bleiben sie: das Werkzeug liest diese Felder, und `mapping` in der
+Projektdatei sagt, welche Aktion der Anwendung jedes auslöst. Jeder Schlüssel von `mapping` ist
 zugleich ein Link im Text des Schritts — mit `"datei": "datei_oeffnen pfad"` öffnet der Text
 `[Vorlage](datei:configs/a.json)` die Datei mit einem Klick in MyApp. Ein vollständiges Beispiel
 liegt in [examples/project/](../examples/project/).
 
 ## 6. Wahlweise: Nachtest-Indikator
 
-Nennt die Projektdatei `gewichtung`, zeigt der Tester an jedem offenen Schritt, wie dringend er
+Nennt die Projektdatei `weighting`, zeigt der Tester an jedem offenen Schritt, wie dringend er
 wieder zu prüfen ist.
 
-- **Hand-Datei** ([templates/test-gewichtung.json](../templates/test-gewichtung.json)): Bereiche
+- **Hand-Datei** ([templates/test-weighting.json](../templates/test-weighting.json)): Bereiche
   von MyApp mit `weight`, `changed` und `paths`; Schritte nennen ihre Bereiche im Feld `areas`
   (JSON-Listen). Wer den Code ändert, zieht `changed` nach; `retest_steps` erzwingt den Nachtest
   einzelner Schritte.

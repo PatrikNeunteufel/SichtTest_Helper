@@ -1,16 +1,16 @@
 {
-  "_about": "Example list using the fields that become actions through abbildung in ../.sichttest/sichttest.projekt.json. test_db runs before setup; test_db.ende is the teardown.",
+  "_about": "Example list using the fields that become actions through mapping in ../.sichttest/sichttest.project.json. test_db runs before setup; test_db.end is the teardown.",
 
   "title": "Database view",
   "description": "Queries and the database tab, against a seeded test database.",
-  "anwendung": "MyApp",
+  "application": "MyApp",
 
   "test_db": { "name": "mytest", "seed": [ "seed/customers.sql", "seed/orders.sql" ] },
   "setup": { "close_all_tabs": true, "open": [ "demo.myproj" ] },
 
   "steps": [
     {
-      "id": "db-00", "kind": "prep", "section": "A. Queries", "title": "Vorbereiten",
+      "id": "db-00", "kind": "prep", "section": "A. Queries", "title": "Prepare",
       "text": "Database tab in front, test database `mytest` connected.",
       "tab": "Database"
     },

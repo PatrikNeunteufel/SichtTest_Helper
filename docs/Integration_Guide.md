@@ -24,7 +24,7 @@ integration only adds that list items can trigger actions in it.
 
 ## 1. Name and actions
 
-**The name** (`anwendung`) is how MyApp reports itself to the tester. Lists and the project file
+**The name** (`application`) is how MyApp reports itself to the tester. Lists and the project file
 use the same name. Choose it once; it appears in test logs.
 
 **Actions** are what a list may trigger: load a template, bring a tab to the front, set up a test
@@ -107,29 +107,29 @@ connected).
 
 ## 4. The project file
 
-Copy [templates/.sichttest/sichttest.projekt.json](../templates/.sichttest/sichttest.projekt.json)
-to `.sichttest/sichttest.projekt.json` in the root of your repository and commit it. All paths are
+Copy [templates/.sichttest/sichttest.project.json](../templates/.sichttest/sichttest.project.json)
+to `.sichttest/sichttest.project.json` in the root of your repository and commit it. All paths are
 relative to the repository root.
 
-- `anwendung`: the name from step 1.
+- `application`: the name from step 1.
 - `start`: the executable and `["--testing"]`, so that the tester can start MyApp itself.
-- `listen`: the folders with your lists, each with its `ablage` (storage for test logs, reports,
+- `lists`: the folders with your lists, each with its `storage` (for test logs, reports,
   screenshots and `testergebnisse.sqlite`). Add the storage folders to `.gitignore` if results
   should stay local.
-- `abbildung`: only if your JSON lists use the fields `setup.*`, `tab`, `restart`, `sql`, `test_db`,
-  `test_db.ende`, or if you want link schemes of your own (step 5). Remove it otherwise.
+- `mapping`: only if your JSON lists use the fields `setup.*`, `tab`, `restart`, `sql`, `test_db`,
+  `test_db.end`, or if you want link schemes of your own (step 5). Remove it otherwise.
 
 ## 5. Lists
 
 **Markdown** ([templates/Sichttest_List.md](../templates/Sichttest_List.md)): an ordinary
-checklist; an action is a code span `` `aktion: <name> [key=value …]` `` in the item it belongs to.
-An item titled **Vorbereiten…** is a preparation without verdict; `` `aktion: @A0` `` reuses the
-actions of item `A0`. The keywords `aktion:`, `Vorbereiten` and `**Anwendung:**` are fixed German
-words.
+checklist; an action is a code span `` `action: <name> [key=value …]` `` in the item it belongs to.
+An item titled **Prepare …** is a preparation without verdict; `` `action: @A0` `` reuses the
+actions of item `A0`. The keywords `action:`, `Prepare` and `**Application:**` are fixed; their
+German form is still read ([Specification §7.2](Specification.md#72-the-german-form)).
 
-**JSON** ([templates/List.testprotokoll.json](../templates/List.testprotokoll.json)): `vorbereitung`
-and `nachbereitung` at the root, `aktionen` per step, each action with `aktion`, `mit` (arguments)
-and `text` (the manual step). A teardown with `"wenn": "test_db"` is offered only while MyApp reports
+**JSON** ([templates/List.testprotocol.json](../templates/List.testprotocol.json)): `preparation`
+and `teardown` at the root, `actions` per step, each action with `action`, `arguments`
+and `text` (the manual step). A teardown with `"when": "test_db"` is offered only while MyApp reports
 that state as standing.
 
 Write every item so that a human can do it **without** the action: the text is what appears when
@@ -137,18 +137,18 @@ MyApp is not connected or an action fails. And leave the step being checked to t
 set up, the human checks.
 
 **An existing JSON format.** If MyApp already has test lists with fields like `setup.open`, `tab`,
-`restart` or `test_db`, keep them: the tool reads these fields, and the `abbildung` of the project
-file says which of your actions each one triggers. Every key of the `abbildung` is also a link in
+`restart` or `test_db`, keep them: the tool reads these fields, and the `mapping` of the project
+file says which of your actions each one triggers. Every key of the `mapping` is also a link in
 the step text — with `"file": "open_file path"`, the text `[Template](file:configs/a.json)` opens
 the file in MyApp with one click. A complete example is
 [examples/project/](../examples/project/).
 
 ## 6. Optional: retest indicator
 
-Name `gewichtung` in the project file to have the tester show at each open step how urgently it
+Name `weighting` in the project file to have the tester show at each open step how urgently it
 should be tested again.
 
-- **Hand file** ([templates/test-gewichtung.json](../templates/test-gewichtung.json)): areas of
+- **Hand file** ([templates/test-weighting.json](../templates/test-weighting.json)): areas of
   MyApp with `weight`, `changed` and `paths`; steps name their areas in the field `areas` (JSON
   lists). Whoever changes the code updates `changed`; `retest_steps` forces a retest of single
   steps.

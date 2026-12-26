@@ -17,6 +17,12 @@ eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei
 - Code auf Englisch: Dateinamen, Bezeichner und Kommentare des Werkzeugs, das Innere der DLL, die
   Anwendungen für den Selbsttest und der git-Hook. Schnittstelle S, Protokoll P, Dateiformate,
   Kommandozeile und die Texte im Fenster sind unverändert.
+- **Projektdatei und Listen auf Englisch:** `sichttest.project.json` (`schema` 2) mit `application`,
+  `lists`, `mapping`, …; `*.testprotocol.json`; in Markdown `` `action: …` ``, `**Application:**` und
+  **Prepare**. Die deutsche Form wird weiter gelesen, samt Dateinamen; bestehende Dateien müssen sich nicht
+  ändern ([Spezifikation §7.2](docs/Specification.de.md#72-die-deutsche-form)). Neue Dateien brauchen einen
+  Tester nach v0.4.0. Ein Punkt, dessen Titel mit dem Wort „Prepare“ beginnt, ist jetzt eine Vorbereitung.
+  Vorlagen und Beispiele tragen die englische Form; `test-gewichtung.json` heißt dort `test-weighting.json`.
 - Build: CMakeCraft v0.20.0 (MSVC kompiliert parallel mit `/MP8` und mit `/bigobj`; die Konfiguration `Testing` ist optimiert, mit Asserts und Debug-Info). `CMakeLists.txt` ruft jetzt `project(SichtTest_Helper LANGUAGES NONE)` auf, Pflicht seit v0.13.0. `CMakePresets.json` ist auf dem Stand von v0.20.0: Die Visual-Studio-Presets nennen den Generator `Visual Studio 18 2026` und brauchen CMake ab 4.2. `CMakeCraftBootstrap.cmake` ist die Vorlage aus v0.20.0: Scheitert das Holen, steht die Meldung von git dabei.
 
 ## v0.4.0 — 2026-10-11 · S 1.1 · P 1.1

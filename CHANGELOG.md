@@ -16,6 +16,12 @@ own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-th
 - Code in English: file names, identifiers and comments of the tool, the inside of the DLL, the self-test
   applications and the git hook. Interface S, protocol P, file formats, command line and the texts in the
   window are unchanged.
+- **Project file and lists in English:** `sichttest.project.json` (`schema` 2) with `application`, `lists`,
+  `mapping`, …; `*.testprotocol.json`; `` `action: …` ``, `**Application:**` and **Prepare** in Markdown. The
+  German form is still read, file names included; existing files need no change
+  ([Specification §7.2](docs/Specification.md#72-the-german-form)). New files need a tester newer than
+  v0.4.0. An item whose title begins with the word “Prepare” is now a preparation. Templates and
+  examples use the English form; `test-gewichtung.json` is now `test-weighting.json` there.
 - Build: CMakeCraft v0.20.0 (MSVC compiles in parallel with `/MP8` and with `/bigobj`; the configuration `Testing` is optimized with asserts and debug info). `CMakeLists.txt` now calls `project(SichtTest_Helper LANGUAGES NONE)`, required since v0.13.0. `CMakePresets.json` is at the state of v0.20.0: the Visual Studio presets name the generator `Visual Studio 18 2026` and need CMake 4.2 or newer. `CMakeCraftBootstrap.cmake` is the template from v0.20.0: if fetching fails, the message from git is shown.
 
 ## v0.4.0 — 2026-10-11 · S 1.1 · P 1.1

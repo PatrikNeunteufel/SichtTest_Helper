@@ -52,7 +52,7 @@ namespace sichttest::indicator
         g.active = project.valid() && project.weightingNamed;
         if (!g.active) return g;
         const QDir root(project.root);
-        const QJsonArray manual = project.weighting.value(QStringLiteral("hand")).toArray();
+        const QJsonArray manual = project.weighting.value(QStringLiteral("manual")).toArray();
         for (const QJsonValue& v : manual) merge(g.manual, readJsonFile(root.absoluteFilePath(v.toString())));
         const QJsonArray git = project.weighting.value(QStringLiteral("git")).toArray();
         for (const QJsonValue& v : git) merge(g.git, readJsonFile(root.absoluteFilePath(v.toString())));

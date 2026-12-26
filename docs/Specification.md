@@ -5,16 +5,16 @@
 > **Binding.** This document specifies how the tool `Sichttest.exe` drives an application under
 > test: the C interface **S** of the DLL, the protocol **P** between DLL and tool, the version
 > rules, the list formats, the project file, loading and the package. It describes product version
-> **v0.4.0**, interface **S 1.1** and protocol **P 1.1**. The German translation
+> **v0.4.0**, interface **S 1.1** and protocol **P 1.1**, plus what the changelog lists as unreleased. The German translation
 > ([Specification.de.md](Specification.de.md)) follows this text; where they differ, the English
 > text applies.
 >
 > How to integrate an application step by step: [Integration_Guide.md](Integration_Guide.md).
 > Templates: [templates/](../templates/). What each version added: [CHANGELOG.md](../CHANGELOG.md).
 >
-> Identifiers of the interface, the protocol, the list formats and the project file are German
-> (`sts_melde_aktion`, `anwendung`, `abbildung`, …); they are part of the contract and are quoted
-> as they are. The [glossary](#glossary) gives their meaning.
+> Identifiers of the interface, the protocol and the test log are German (`sts_melde_aktion`,
+> `aufruf`, `zustaende`, …); they are part of the contract and are quoted as they are. Lists and
+> project file are English; their earlier German form is still read (§7.2). The [glossary](#glossary) gives their meaning.
 
 ## 1. Principles
 
@@ -341,27 +341,29 @@ the tester learns on every connect which ones exist.
 An **action** is: a name, arguments (key = value), and the **text** that describes the manual step
 for a human. The text is always there — it is the fallback.
 
+The names in this section are the English ones; the earlier German form is still read (§7.2).
+
 ### 6.1 Markdown
 
 The list stays readable as a plain checklist. An action is a **code span starting with
-`aktion:`**; it stands in the text of the item it belongs to:
+`action:`**; it stands in the text of the item it belongs to:
 
 ```markdown
-**Anwendung:** MyApp · **Exe:** `out\build\MyApp.exe`
+**Application:** MyApp · **Exe:** `out\build\MyApp.exe`
 
 ## M. The marker stays at its time
 
-- [ ] **M0 Vorbereiten:** In the panel Composer **Load...** → `presets\scene_A.tpl`.
+- [ ] **M0 Prepare:** In the panel Composer **Load...** → `presets\scene_A.tpl`.
       Then switch **Edit** on and click **Fit** once. You see: length 1:00 …
-      `aktion: load_template file="presets\scene_A.tpl"`
-      `aktion: edit on` `aktion: fit`
+      `action: load_template file="presets\scene_A.tpl"`
+      `action: edit on` `action: fit`
 - [ ] **M1 The marker can be heard and seen:** *Do:* set the playhead to 0:20, Play …
-      `aktion: playhead time=0:20`
+      `action: playhead time=0:20`
 ```
 
-- Form: `` `aktion: <name> [value] [key=value …]` ``; values with spaces in `"…"`. A single value
+- Form: `` `action: <name> [value] [key=value …]` ``; values with spaces in `"…"`. A single value
   without a key arrives as argument `wert`.
-- **Preparation:** an item whose title starts with **Vorbereiten** (prepare). It gets no verdict,
+- **Preparation:** an item whose title starts with the word **Prepare**. It gets no verdict,
   but **▶ Ausführen** (run) and **Weiter →** (next); its actions run in order. Placed before the
   first section, it applies to the whole list.
 - **Per step:** the actions of an ordinary item do **not** run by themselves, but on the button
@@ -369,50 +371,51 @@ The list stays readable as a plain checklist. An action is a **code span startin
   the manual step is exactly what is being tested).
 - **Reload:** every item additionally shows **↺ Vorbereitung**, which repeats the preparation of
   its section (“if you changed something, simply reload the template”).
-- The tool removes the `aktion:` snippets from the displayed text; in any other Markdown viewer
+- The tool removes the `action:` snippets from the displayed text; in any other Markdown viewer
   they appear as inconspicuous code at the end of the item.
-- **Reference:** `` `aktion: @G0` `` runs the actions of the item with identifier `G0` of the same
+- **Reference:** `` `action: @G0` `` runs the actions of the item with identifier `G0` of the same
   list, at this position in the sequence; own actions may stand before and after it. So “like G0,
-  but Edit on” is just `` `aktion: @G0` `aktion: edit on` `` and cannot drift apart. A reference
+  but Edit on” is just `` `action: @G0` `action: edit on` `` and cannot drift apart. A reference
   to an unknown identifier, or a circular one, is reported when the list is loaded and treated
   like an unknown action (§6.3).
-- `**Anwendung:**` in the preamble names the name the application reports itself with. Without
+- `**Application:**` in the preamble names the name the application reports itself with. Without
   it, the only connected application applies.
 
-### 6.2 `*.testprotokoll.json`
+### 6.2 `*.testprotocol.json`
 
 General form:
 
 ```json
 {
-  "title": "…", "anwendung": "MyApp",
-  "vorbereitung": [ { "aktion": "open_file", "mit": { "path": "examples/demo.myproj" },
+  "title": "…", "application": "MyApp",
+  "preparation": [ { "action": "open_file", "arguments": { "path": "examples/demo.myproj" },
                       "text": "Open the demo project" } ],
   "steps": [
     { "id": "db-01", "section": "A", "title": "…", "text": "…",
-      "aktionen": [ { "aktion": "show_tab", "mit": { "title": "Database" } } ] },
-    { "id": "db-00", "kind": "prep", "title": "Vorbereiten", "text": "…", "aktionen": [ … ] }
+      "actions": [ { "action": "show_tab", "arguments": { "title": "Database" } } ] },
+    { "id": "db-00", "kind": "prep", "title": "Prepare", "text": "…", "actions": [ … ] }
   ],
-  "nachbereitung": [ { "aktion": "testdb_teardown", "wenn": "test_db", "text": "…" } ]
+  "teardown": [ { "action": "testdb_teardown", "when": "test_db", "text": "…" } ]
 }
 ```
 
-An action entry carries `aktion`, `mit` (arguments), `text` (manual step) and optionally `frist`
-(time limit in seconds) and `wenn` (see below). Keys starting with `_` are comments and are
+An action entry carries `action`, `arguments`, `text` (manual step) and optionally `timeout`
+(time limit in seconds) and `when` (see below). The keys inside `arguments` belong to the application
+and are passed on as they are. Keys starting with `_` are comments and are
 ignored.
 
-**`nachbereitung`** (teardown) at the root: actions the tester offers at the end of the run (on
+**`teardown`** at the root: actions the tester offers at the end of the run (on
 completion and on closing), never while it waits for a restarting application. On closing it
 offers them if the run carries a verdict **or an action of the preparation has run with `ok` in
 this session** (otherwise what the preparation set up would be left standing); if the preparation
 runs again after a teardown, the teardown becomes due again. In the test log the triggered
 actions are recorded at the root under `teardown_actions`, in the same form as `actions[]` of a
-step.
+step. (In a list `actions` are the actions of the step, in the test log the triggered ones.)
 
-**`wenn` and the states of the application** (§3): a teardown action can name with
-`"wenn": "<state>"` what it is for — `{ "aktion": "testdb_teardown", "wenn": "test_db" }`, in the
-`abbildung` as `"test_db.ende": "testdb_teardown wenn=test_db"`. It belongs to the offer only as
-long as the application has not reported this state as torn down; without `wenn`, or if the
+**`when` and the states of the application** (§3): a teardown action can name with
+`"when": "<state>"` what it is for — `{ "action": "testdb_teardown", "when": "test_db" }`, in the
+`mapping` as `"test_db.end": "testdb_teardown when=test_db"`. It belongs to the offer only as
+long as the application has not reported this state as torn down; without `when`, or if the
 application never reports the state, the rule above applies. If a state is standing for which the
 open list has a teardown, the tester shows it as a line below the status line — “In MyApp 1.2.0
 steht noch: test_db (mytest)” (still standing) with the button **Nachbereitung ausführen** (run
@@ -421,14 +424,14 @@ in any case. If a run already carries a verdict, still has open steps, and the a
 the state as torn down, the same line warns. The test log carries at the root
 `zustaende { name: { steht, text } }`: what the application reported last.
 
-**`{fortgesetzt}`** (resumed): if this value stands in the arguments of any action — in Markdown
-`aktion: x run={fortgesetzt}`, in `vorbereitung`, `aktionen` or `nachbereitung` — the tester
-replaces it at call time with true or false (§6.4). The predefined key of the `abbildung` (§7)
+**`{resumed}`**: if this value stands in the arguments of any action — in Markdown
+`action: x run={resumed}`, in `preparation`, `actions` or `teardown` — the tester
+replaces it at call time with true or false (§6.4). The predefined key of the `mapping` (§7)
 remains valid.
 
-**Fields that become actions through `abbildung`.** The JSON format knows a few fields that carry
+**Fields that become actions through `mapping`.** The JSON format knows a few fields that carry
 meaning for a step or a list, but whose action belongs to the application. **Which action** a
-field triggers is stated in the project file under `abbildung` (§7); without a line there, the
+field triggers is stated in the project file under `mapping` (§7); without a line there, the
 field is read and shown as text.
 
 | Field | Becomes |
@@ -438,27 +441,27 @@ field is read and shown as text.
 | step `"tab"` and link `[…](tab://Title)` in the text | an action with the title as argument; also shown as link **Tab: …** below the step title |
 | step `"restart": true` | an action, typically with `STS_BEENDET_ANWENDUNG` |
 | link `[…](sql:SELECT…)` in the text (without `//`) | an action with the query as argument; the tester fills the clipboard itself |
-| `test_db { name, seed[] }` | preparation, runs **before** `setup`; with `test_db.ende` as the teardown |
+| `test_db { name, seed[] }` | preparation, runs **before** `setup`; with `test_db.end` as the teardown |
 | step `"kind": "prep"` | a preparation item without verdict (as in 6.1) |
 | step `"areas": […]` | no action; read and carried into the log (retest indicator, §6.7) |
 | keys starting with `_` | comment, ignored |
 
-**Links in general:** `tab` and `sql` are no special case. **Every key of the `abbildung` is also
+**Links in general:** `tab` and `sql` are no special case. **Every key of the `mapping` is also
 a link** in the text of a step — `[Text](<key>:<value>)` triggers the action named there, the value
 goes along as its first argument (for example `"file": "open_file path"` and
-`[Template](file:configs/a.json)`). A scheme that the `abbildung` does not name opens outside. Only
+`[Template](file:configs/a.json)`). A scheme that the `mapping` does not name opens outside. Only
 two things remain tied to the names `tab` and `sql`: `sql` additionally fills the clipboard, and
-both show the manual step without an `abbildung` line instead of opening outside. Only a key that
+both show the manual step without a `mapping` line instead of opening outside. Only a key that
 is a valid URL scheme can serve as a link (lower-case letters, digits, `.`, `+`, `-`; thus not
 `test_db`).
 
-**`test_db.active` in the test log** follows the state that the teardown from `test_db.ende` names
-with `wenn`, as soon as the application has ever reported it. If the application reports no state
+**`test_db.active` in the test log** follows the state that the teardown from `test_db.end` names
+with `when`, as soon as the application has ever reported it. If the application reports no state
 (headers S 1.0), it is `true` after an `ok` of the action from `test_db` and `false` after an `ok`
-of the action from `test_db.ende`. For this to be right, an action that sets up a state must
+of the action from `test_db.end`. For this to be right, an action that sets up a state must
 **never answer `ok` without having set it up** — `fehler` when the human declines and on every
 failure (the preparation ends there, §6.3), `ok` otherwise; details belong in the answer text. A
-teardown that finds nothing to tear down answers `ok`. Through the predefined key `fortgesetzt`
+teardown that finds nothing to tear down answers `ok`. Through the predefined key `resumed`
 the setup action learns whether the run is being resumed and can reuse a standing state without
 asking.
 
@@ -534,7 +537,7 @@ written only after a verdict, a screenshot, a change of step or on closing.
 ### 6.5 Storage
 
 Without a project file the tool writes to `<folder of the list>/sichttest-logs/`. With a project
-file (§7) every list folder names its storage (`ablage`); test log, report, screenshots and the
+file (§7) every list folder names its storage (`storage`); test log, report, screenshots and the
 result database go there.
 
 The **identifier of a step** is unique per storage; the last results of a step are read per
@@ -565,7 +568,7 @@ only ever added; added so far: `testschritt.build_exe`, `testschritt.build_times
 
 ### 6.7 Retest indicator
 
-**When it exists:** as soon as the project file names `gewichtung`, even empty — then only the
+**When it exists:** as soon as the project file names `weighting`, even empty — then only the
 history counts (never verified, last Fail). Without the key, and without a project file, there is
 no indicator.
 
@@ -590,17 +593,17 @@ raises to `auto_weight` (default 0.5), never lowers.
   selection the number of 🔴 and 🟡 per list. If a run is resumed against a different build than
   its test log names, the header says so.
 
-**The hand file** (`gewichtung.hand[]`): `areas { <name>: { weight, changed, note?, auto_weight?,
+**The hand file** (`weighting.manual[]`): `areas { <name>: { weight, changed, note?, auto_weight?,
 paths[]? } }`, `retest_steps { <id>: <reason> }`, `auto_weight` at the root. `changed` is a date
 or an ISO timestamp; `paths` are patterns (like `fnmatch`) for the git layer.
-**The git file** (`gewichtung.git[]`): `areas { <name>: { changed, commit, file, commits } }`,
+**The git file** (`weighting.git[]`): `areas { <name>: { changed, commit, file, commits } }`,
 `changed` as ISO timestamp with zone. It is local to the machine. Several files per layer are
 merged in the order of the list: `areas` and `retest_steps` per key, everything else overwritten. A
 named file that is missing is skipped silently.
 
 **The hook** `werkzeuge/gewichtung_autoupdate.py` (in this repository `tools/`; post-commit and
-post-merge, installed by `install_hooks.ps1`, needs Python) takes `hand[i]` as the source of the
-patterns and writes `git[i]`; if `git[i]` is missing, it writes nothing for `hand[i]`. It always
+post-merge, installed by `install_hooks.ps1`, needs Python) takes `manual[i]` as the source of the
+patterns and writes `git[i]`; if `git[i]` is missing, it writes nothing for `manual[i]`. It always
 exits with 0.
 
 ### 6.8 Finding archive
@@ -625,34 +628,34 @@ exits with 0.
 ## 7. The project file
 
 **One file per application, in the application's repository, versioned:**
-`.sichttest/sichttest.projekt.json`. It carries everything the tester needs to know about the
+`.sichttest/sichttest.project.json`. It carries everything the tester needs to know about the
 project and that may change without anyone recompiling. Template:
-[templates/.sichttest/sichttest.projekt.json](../templates/.sichttest/sichttest.projekt.json).
+[templates/.sichttest/sichttest.project.json](../templates/.sichttest/sichttest.project.json).
 
 **Location and root:** the file lies in the folder `.sichttest` in the root of the project. **All
 paths in the file are relative to the root** — the folder above `.sichttest` —, not to the file.
 
 ```json
 {
-  "schema": 1,
-  "anwendung": "MyApp",
-  "start": { "exe": "out/build/release/MyApp.exe", "argumente": ["--testing"] },
-  "listen": [
-    { "ordner": "tests/sichttest", "ablage": "tests/sichttest-logs" },
-    { "ordner": "docs", "muster": "Sichttest_*.md", "ablage": "tests/sichttest-logs" }
+  "schema": 2,
+  "application": "MyApp",
+  "start": { "exe": "out/build/release/MyApp.exe", "arguments": ["--testing"] },
+  "lists": [
+    { "folder": "tests/sichttest", "storage": "tests/sichttest-logs" },
+    { "folder": "docs", "pattern": "Sichttest_*.md", "storage": "tests/sichttest-logs" }
   ],
-  "gewichtung": {
-    "hand": [ "tests/sichttest/test-gewichtung.json" ],
-    "git":  [ "tests/sichttest/gitGewichtung.json" ]
+  "weighting": {
+    "manual": [ "tests/sichttest/test-weighting.json" ],
+    "git":  [ "tests/sichttest/gitWeighting.json" ]
   },
-  "abbildung": {
+  "mapping": {
     "setup.close_all_tabs": "close_all_tabs",
     "setup.open":           "open_file path",
     "tab":                  "show_tab title",
     "restart":              "restart",
     "sql":                  "insert_sql sql",
-    "test_db":              "testdb_setup name seed fortgesetzt",
-    "test_db.ende":         "testdb_teardown wenn=test_db"
+    "test_db":              "testdb_setup name seed resumed",
+    "test_db.end":          "testdb_teardown when=test_db"
   }
 }
 ```
@@ -660,24 +663,24 @@ paths in the file are relative to the root** — the folder above `.sichttest` �
 | Key | Meaning | if missing |
 |---|---|---|
 | `schema` | version of this file; unknown keys are ignored | counts as 1 |
-| `anwendung` | the name the application reports itself with (`sts_konfig.anwendung`) | the tester takes the only connected application |
+| `application` | the name the application reports itself with (`sts_konfig.anwendung`) | the tester takes the only connected application |
 | `start` | how the tester starts the application **if none has connected in its session yet**. If one had connected (crash, restart), it starts the executable from that application's `hallo` — otherwise it would fetch the release build after a debug build crashed | it does not start it; the human does |
-| `listen[]` | list folders (or single lists), each with `ablage` and optionally `muster` (file pattern, e.g. `"Sichttest_*.md"` — without it the tool takes every `*.md` with steps). A named folder that does not exist is skipped silently (for example a local folder missing in a fresh clone) | the project root; storage `sichttest-logs/` in the root |
-| `gewichtung { hand[], git[] }` | **switches the retest indicator on** (§6.7), even empty. Files in **two layers** that are computed differently: `hand` carries `weight`, `changed`, `note` per area, plus `retest_steps` and `auto_weight`; `git` carries `changed`, `commit`, `file` and only raises to `auto_weight`. Within a layer the order of the list applies. A named file that is missing is skipped silently. Format and maintenance stay with the application | no indicator |
-| `abbildung` | which action a field of the JSON format triggers (§6.2): the name of the action, then the keys that go along unchanged from the field as arguments (an array like `seed` stays an array; what the line does not name does not go along). Every key is also a link in the text (`tab://…`, `sql:…`, `file:…`; §6.2). **The key `fortgesetzt` is predefined**: it is not a field of the list; the tester fills it at call time with `true` if the run already carries a verdict (§6.4), otherwise `false`. A part `wenn=<state>` is not a key: it names the state of the application the action is for (§6.2) | the field is read and shown as text |
+| `lists[]` | list folders (or single lists), each with `storage` and optionally `pattern` (file pattern, e.g. `"Sichttest_*.md"` — without it the tool takes every `*.md` with steps). A named folder that does not exist is skipped silently (for example a local folder missing in a fresh clone) | the project root; storage `sichttest-logs/` in the root |
+| `weighting { manual[], git[] }` | **switches the retest indicator on** (§6.7), even empty. Files in **two layers** that are computed differently: `manual` carries `weight`, `changed`, `note` per area, plus `retest_steps` and `auto_weight`; `git` carries `changed`, `commit`, `file` and only raises to `auto_weight`. Within a layer the order of the list applies. A named file that is missing is skipped silently. Format and maintenance stay with the application | no indicator |
+| `mapping` | which action a field of the JSON format triggers (§6.2): the name of the action, then the keys that go along unchanged from the field as arguments (an array like `seed` stays an array; what the line does not name does not go along). Every key is also a link in the text (`tab://…`, `sql:…`, `file:…`; §6.2). **The key `resumed` is predefined**: it is not a field of the list; the tester fills it at call time with `true` if the run already carries a verdict (§6.4), otherwise `false`, and the application receives it as `fortgesetzt` (protocol P 1). A part `when=<state>` is not a key: it names the state of the application the action is for (§6.2) | the field is read and shown as text |
 
 The smallest useful file names only the application, its start and its lists:
 
 ```json
-{ "schema": 1, "anwendung": "MyApp",
-  "start": { "exe": "out/build/release/MyApp.exe", "argumente": ["--testing"] },
-  "listen": [ { "ordner": "docs/tests", "muster": "Sichttest_*.md" } ] }
+{ "schema": 2, "application": "MyApp",
+  "start": { "exe": "out/build/release/MyApp.exe", "arguments": ["--testing"] },
+  "lists": [ { "folder": "docs/tests", "pattern": "Sichttest_*.md" } ] }
 ```
 
 **How it is found**
 
 - Start through the application: `hallo` names the path of the executable. The tester searches
-  **upwards** from there for the first folder `.sichttest` that contains a `sichttest.projekt.json`.
+  **upwards** from there for the first folder `.sichttest` that contains a `sichttest.project.json`.
   `sts_konfig.projekt_datei` sets the path explicitly, for an executable outside the repository.
 - **Switching lists on `hallo`:** if an application connects whose project file differs from the
   one currently open, the tester opens the lists of its project — even if it was started by hand
@@ -687,7 +690,7 @@ The smallest useful file names only the application, its start and its lists:
   upwards from the folder. Without a project file it works with the folder alone.
 - **A project file named explicitly** (`Sichttest <projectfile>`, `sts_konfig.projekt_datei`) must
   also lie in a folder `.sichttest`; its name is free (on the command line it must end in
-  `.projekt.json`, by which the tester recognises it). The root is the folder above `.sichttest`, as
+  `.project.json`, by which the tester recognises it). The root is the folder above `.sichttest`, as
   for the file found by searching. If it lies elsewhere, the tester does not load it, opens no list
   and reports: “Die Projektdatei <path> liegt nicht in einem Ordner .sichttest.” (the project file
   does not lie in a folder .sichttest)
@@ -707,6 +710,28 @@ application may use another Qt version, or a debug build loading `Qt6Cored.dll`)
 
 Search rule of the DLL for the tester, in this order: environment variable `SICHTTEST_EXE` (for
 development on the tool) → `<folder of the DLL>\sichttest\Sichttest.exe` (§10, D2).
+
+### 7.2 The German form
+
+Up to v0.4.0 the project file (`schema` 1) and the lists had German names. The tester keeps reading
+them; **existing files need no change**. Testers up to v0.4.0 read only the German form.
+
+| Now | Still read |
+|---|---|
+| `sichttest.project.json`, `….project.json` | `sichttest.projekt.json`, `….projekt.json` |
+| `*.testprotocol.json` | `*.testprotokoll.json` |
+| project file: `application`, `start.arguments`, `lists`, `folder`, `storage`, `pattern` | `anwendung`, `start.argumente`, `listen`, `ordner`, `ablage`, `muster` |
+| project file: `weighting { manual, git }`, `mapping`, `test_db.end`, `when=`, `resumed` | `gewichtung { hand, git }`, `abbildung`, `test_db.ende`, `wenn=`, `fortgesetzt` |
+| JSON list: `application`, `preparation`, `teardown`, `actions` | `anwendung`, `vorbereitung`, `nachbereitung`, `aktionen` |
+| action: `action`, `arguments`, `timeout`, `when`; value `{resumed}` | `aktion`, `mit`, `frist`, `wenn`; `{fortgesetzt}` |
+| Markdown: `**Application:**`, `` `action: …` ``, title **Prepare** | `**Anwendung:**`, `` `aktion: …` ``, title **Vorbereiten** |
+
+- The tester decides key by key, not by `schema`; if a file has both, the English key counts.
+- If both project files are in the same `.sichttest`, `sichttest.project.json` counts. A folder further
+  down still comes before one further up, whatever the name.
+- A list keeps its runs when it is renamed from `X.testprotokoll.json` to `X.testprotocol.json`. Rename
+  it, do not copy it: two lists of the same name share their runs.
+- Both forms lead to the same test log.
 
 ## 8. Loading only with `--testing`
 
@@ -818,22 +843,21 @@ the `.zip` and the `.zip.sha256`. Publishing: [Releasing.md](Releasing.md).
 | D3 | **Platform:** the control exists on Windows first. The interface is platform-neutral; on other platforms the DLL is missing and `--testing` runs without control. | — |
 | D4 | **Loading:** the application does not link against the DLL. The header loads it at run time in the `--testing` branch; if it is missing, the application runs on without control (§8). | An ordinary start must not be able to load anything; a missing DLL must never break the build or the start. |
 | D5 | **Channel:** the tester listens. The DLL connects with `--testing` and starts the tester if none is running. After a restart of the application it connects again; the run continues at the same step. | The application opens nothing others could reach; the tester survives crashes and restarts. |
-| D6 | **Project file instead of source code:** what the tester must know about a project (lists, storage, start, weighting, mapping) stands in `.sichttest/sichttest.projekt.json`, not in the application's source; paths are relative to the root. | The interface fits today's and future applications without change; a new list folder needs no recompilation. |
+| D6 | **Project file instead of source code:** what the tester must know about a project (lists, storage, start, weighting, mapping) stands in `.sichttest/sichttest.project.json`, not in the application's source; paths are relative to the root. | The interface fits today's and future applications without change; a new list folder needs no recompilation. |
 | D7 | **No C++ types at the boundary**, only C. | Already without Qt a C++ boundary binds both sides to the same compiler, runtime library and build type (debug and release lay out `std::string` differently); clang, MSVC and debug builds meet here. |
 | D8 | **No Qt in the DLL.** | Two Qt in one process collide already with a single Qt version (a release DLL pulls `Qt6Core.dll` into a debug process that loaded `Qt6Cored.dll`), and a DLL built against one Qt version does not run against an application's other version. The DLL needs only the Visual C++ release runtime, which every Qt application brings; since no memory changes owner (§3), it may run in a debug process. |
 | D9 | **C interface plus two small headers** (`.hpp` without Qt, `_qt.hpp` for delivery in the GUI thread), compiled in the application. | They are always built with the application's compiler and Qt. |
 | D10 | **Actions in the GUI thread by fetching with a wake-up** (§3). | “Delivering” by the DLL would only be possible if it knew the event loop — that is, with Qt. |
 | D11 | **Three numbers** (§5): P and S are checked, the product is pinned. | Without the separation every bug fix in the tester would force a pin change in all applications. |
-| D12 | **The tool knows no action name.** Fields of the JSON format become actions only through the project file's `abbildung`. | The dependency points one way: applications know the tool, the tool knows no application. |
+| D12 | **The tool knows no action name.** Fields of the JSON format become actions only through the project file's `mapping`. | The dependency points one way: applications know the tool, the tool knows no application. |
 
 ## Glossary
 
-German identifiers that appear in the interface, the protocol, the formats and the window.
+German identifiers that appear in the interface, the protocol, the test log and the window. Those of
+the earlier form of lists and project file are in §7.2.
 
 | Identifier | Meaning |
 |---|---|
-| `ablage` | storage folder for test logs, reports, screenshots and the result database |
-| `abbildung` | mapping of JSON fields (and link schemes) to actions of the application |
 | `aktion`, `aktionen` | action(s) |
 | `anwendung` | application (the name it reports itself with) |
 | `antwort`, `aufruf` | answer, call (protocol messages) |
@@ -842,20 +866,16 @@ German identifiers that appear in the interface, the protocol, the formats and t
 | `fassung` | version (of S, P) |
 | `fehler`, `unbekannt`, `ungueltig` | error, unknown, invalid (answer status) |
 | `fortgesetzt` | resumed (run) |
-| `gewichtung` | weighting (retest indicator); `hand` = maintained by hand |
 | `hallo`, `willkommen`, `abgelehnt`, `tschuess` | hello, welcome, rejected, goodbye (protocol messages) |
 | `lade`, `verbinde`, `pumpe`, `melde`, `schliesse` | load, connect, pump, report, close |
-| `listen`, `ordner`, `muster` | lists, folder, file pattern |
 | `meldeZustand`, `sts_melde_zustand`, `zustand`, `zustaende`, `steht` | report state, state(s), standing |
-| `mit` | with (the arguments of an action) |
-| `nachbereitung`, `vorbereitung`, `Vorbereiten` | teardown, preparation, “prepare” (title of a preparation item) |
+| `mit` | with (the arguments of an action in the test log) |
 | `produkt` | product version (repository tag without v) |
 | `rueckruf`, `wecker`, `nutzer` | callback, wake-up, user data |
 | `schalter` | flags of an action |
 | `Sitzung`, `Steuerung` | session; control (classes of the headers) |
-| `start`, `argumente` | start, arguments (of the application) |
+| `argumente` | arguments (of a call) |
 | `testergebnisse.sqlite` | result database |
 | `verwaist` | orphaned (verdict for a step no longer in the list) |
-| `wenn` | if / when (the state a teardown is for) |
 | `wert` | value (argument without a key) |
 | `--testing`, `--steuerung`, `--pruefe`, `--schnapp`, `--selbsttest` | start under test (application); started by the DLL, check, snapshot, self-test (tool) |

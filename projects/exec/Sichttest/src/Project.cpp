@@ -1,5 +1,6 @@
 #include "Project.hpp"
 
+#include "Keys.hpp"
 #include "Protocol.hpp"
 
 #include <QDir>
@@ -13,7 +14,9 @@ namespace sichttest
     namespace
     {
         const QString kFolderName = QStringLiteral(".sichttest");
-        const QString kFileName = QStringLiteral("sichttest.projekt.json");
+        // The German name is still found; next to each other the English one counts.
+        const QStringList kFileNames{ QStringLiteral("sichttest.project.json"),
+                                      QStringLiteral("sichttest.projekt.json") };
 
         Project& current()
         {
@@ -62,41 +65,49 @@ namespace sichttest
         p.path = fi.absoluteFilePath();
         p.root = d.absolutePath();
         p.schema = o.value(QStringLiteral("schema")).toInt(1);
-        p.application = o.value(QStringLiteral("anwendung")).toString();
+        p.application = pick(o, "application", "anwendung").toString();
         const QJsonObject start = o.value(QStringLiteral("start")).toObject();
         if (!start.value(QStringLiteral("exe")).toString().isEmpty())
             p.startExe = absolute(start.value(QStringLiteral("exe")).toString());
-        const QJsonArray arguments = start.value(QStringLiteral("argumente")).toArray();
+        const QJsonArray arguments = pick(start, "arguments", "argumente").toArray();
         for (const QJsonValue& a : arguments) p.startArguments.append(a.toString());
-        const QJsonArray lists = o.value(QStringLiteral("listen")).toArray();
+        const QJsonArray lists = pick(o, "lists", "listen").toArray();
         for (const QJsonValue& v : lists)
         {
             const QJsonObject l = v.toObject();
-            const QString place = l.value(QStringLiteral("ordner")).toString();
+            const QString place = pick(l, "folder", "ordner").toString();
             if (place.isEmpty()) continue;
             Project::List list;
             list.path = absolute(place);
-            if (!l.value(QStringLiteral("ablage")).toString().isEmpty())
-                list.storage = absolute(l.value(QStringLiteral("ablage")).toString());
-            list.pattern = l.value(QStringLiteral("muster")).toString();
+            const QString storage = pick(l, "storage", "ablage").toString();
+            if (!storage.isEmpty()) list.storage = absolute(storage);
+            list.pattern = pick(l, "pattern", "muster").toString();
             p.lists.append(list);
         }
-        // Without "listen": the root, storage sichttest-logs.
+        // Without "lists": the root, storage sichttest-logs.
         if (p.lists.isEmpty()) p.lists.append({ p.root, QString(), QString() });
-        p.weighting = o.value(QStringLiteral("gewichtung")).toObject();
-        p.weightingNamed = o.contains(QStringLiteral("gewichtung"));
-        p.mapping = o.value(QStringLiteral("abbildung")).toObject();
+        const QJsonValue weighting = pick(o, "weighting", "gewichtung");
+        p.weightingNamed = !weighting.isUndefined();
+        p.weighting = { { QStringLiteral("manual"), pick(weighting.toObject(), "manual", "hand").toArray() },
+                        { QStringLiteral("git"), weighting.toObject().value(QStringLiteral("git")).toArray() } };
+        p.mapping = pick(o, "mapping", "abbildung").toObject();
+        const QJsonValue teardown = pick(p.mapping, "test_db.end", "test_db.ende");
+        p.mapping.remove(QStringLiteral("test_db.ende"));
+        if (!teardown.isUndefined()) p.mapping.insert(QStringLiteral("test_db.end"), teardown);
         return p;
     }
 
     QString findProjectFile(const QString& folder)
     {
         if (folder.isEmpty()) return {};
-        const QString file = kFolderName + QLatin1Char('/') + kFileName;
         QDir d(folder);
         for (int n = 0; n < 16; ++n)
         {
-            if (d.exists(file)) return d.absoluteFilePath(file);
+            for (const QString& name : kFileNames)
+            {
+                const QString file = kFolderName + QLatin1Char('/') + name;
+                if (d.exists(file)) return d.absoluteFilePath(file);
+            }
             if (!d.cdUp()) break;
         }
         return {};
@@ -146,7 +157,8 @@ namespace sichttest
         for (const QString& t : std::as_const(parts))
         {
             if (!t.contains(QLatin1Char('='))) keys.append(t);
-            else if (condition && t.startsWith(QLatin1String("wenn="))) *condition = t.mid(5);
+            else if (condition && (t.startsWith(QLatin1String("when=")) || t.startsWith(QLatin1String("wenn="))))
+                *condition = t.mid(5);
         }
         return true;
     }

@@ -1,4 +1,5 @@
-// Sichttest — the project file `sichttest.projekt.json` (docs/Specification.md §7).
+// Sichttest — the project file `sichttest.project.json` (docs/Specification.md §7).
+// The German form `sichttest.projekt.json` (schema 1) is still read (Keys.hpp).
 //
 // One file per application, in the repository of the application. It holds what the
 // tester must know about the project and what can change without anybody compiling:
@@ -24,7 +25,7 @@ namespace sichttest
         {
             QString path;      // folder with lists or a single list, absolute
             QString storage;    // absolute; empty = <folder of the list>/sichttest-logs
-            QString pattern;    // file pattern; empty = every *.md with steps and *.testprotokoll.json
+            QString pattern;    // file pattern; empty = every list (findProtocols)
         };
 
         QString      path;             // the project file; empty = no project
@@ -34,7 +35,7 @@ namespace sichttest
         QString      startExe;         // absolute; empty = the human starts it
         QStringList  startArguments;
         QList<List> lists;
-        QJsonObject  weighting;       // { hand[], git[] }: files of the retest indicator, from the root (Indicator.hpp)
+        QJsonObject  weighting;       // { manual[], git[] }: files of the retest indicator, from the root (Indicator.hpp)
         bool         weightingNamed = false;   // the key is there (even empty): there is an indicator
         QJsonObject  mapping;        // field of the JSON format → "action key …"
 
@@ -47,7 +48,8 @@ namespace sichttest
     // Root of a project file: the folder above `.sichttest`; empty = it is not in one.
     QString projectRoot(const QString& path);
 
-    // From a folder upward the first `.sichttest/sichttest.projekt.json`; empty = none.
+    // From a folder upward the first `.sichttest/sichttest.project.json` (or the German
+    // name); empty = none.
     QString findProjectFile(const QString& folder);
 
     // The project with which lists are being read and runs stored at the moment.
@@ -59,9 +61,9 @@ namespace sichttest
     // Storage of a list according to the project; empty = the project names none.
     QString storageOf(const Project& project, const QString& protocolPath);
 
-    // Mapping of a field ("tab", "setup.open", …) to an action: "tab_zeigen titel"
-    // becomes action = tab_zeigen, keys = { titel }.
-    // A piece "wenn=<state>" is no key: it names the state of the application the action
+    // Mapping of a field ("tab", "setup.open", …) to an action: "show_tab title"
+    // becomes action = show_tab, keys = { title }.
+    // A piece "when=<state>" is no key: it names the state of the application the action
     // is for (specification §6.2) and arrives in *condition.
     bool mapping(const Project& project, const QString& field, QString& action, QStringList& keys,
                    QString* condition = nullptr);

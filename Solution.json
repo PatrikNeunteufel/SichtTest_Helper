@@ -64,7 +64,7 @@
         },
         {
             "name": "Sichttest",
-            "description": "Window for ticking off a list of visual tests: reads Markdown checklists and *.testprotokoll.json, writes test log, report and screenshots next to the list",
+            "description": "Window for ticking off a list of visual tests: reads Markdown checklists and *.testprotocol.json, writes test log, report and screenshots next to the list",
             "skip": false,
             "type": "GUI",
             "path": "projects/exec/Sichttest/src",

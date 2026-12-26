@@ -9,11 +9,13 @@
 # ORIG_HEAD..HEAD = the fetched range) and writes, per area, the newest commit
 # that touched its `paths` patterns.
 #
-# What it reads:  <repo>/.sichttest/sichttest.projekt.json, key
-#                 "gewichtung": { "hand": [ … ], "git": [ … ] }
-#                 hand[i] is a manual file with "areas": { name: { "paths": [pattern] } },
+# What it reads:  <repo>/.sichttest/sichttest.project.json, key
+#                 "weighting": { "manual": [ … ], "git": [ … ] }
+#                 manual[i] is a manual file with "areas": { name: { "paths": [pattern] } },
 #                 git[i] the file that is written for it. If git[i] is missing,
-#                 nothing is written for hand[i].
+#                 nothing is written for manual[i].
+#                 The German form is still read: sichttest.projekt.json,
+#                 "gewichtung": { "hand": [ … ], "git": [ … ] }.
 # What it writes: git[i] with "areas": { name: { changed, commit, file, commits } }.
 #                 No weights — they are in the manual file. The file is local to
 #                 the machine and does not belong in the repository (.gitignore).
@@ -27,7 +29,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROJECT_FILE = ".sichttest/sichttest.projekt.json"
+# The first one that exists counts.
+PROJECT_FILES = (".sichttest/sichttest.project.json", ".sichttest/sichttest.projekt.json")
 
 
 def git(*args: str) -> str:
@@ -41,11 +44,12 @@ def read(path: Path) -> dict:
 
 def main() -> int:
     repo = Path(git("rev-parse", "--show-toplevel"))
-    project_path = repo / PROJECT_FILE
-    if not project_path.exists():
+    project_path = next((repo / f for f in PROJECT_FILES if (repo / f).exists()), None)
+    if not project_path:
         return 0
-    weighting = read(project_path).get("gewichtung", {})
-    manual_files = weighting.get("hand", [])
+    project = read(project_path)
+    weighting = project.get("weighting", project.get("gewichtung", {}))
+    manual_files = weighting.get("manual", weighting.get("hand", []))
     git_files = weighting.get("git", [])
 
     # Commits of the range (default: only HEAD) with date and files.

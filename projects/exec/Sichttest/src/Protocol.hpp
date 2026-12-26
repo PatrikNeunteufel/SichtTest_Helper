@@ -2,13 +2,13 @@
 //
 // A protocol is a list of steps. It comes from a Markdown checklist
 // (`- [ ] **A1 Title:** text`, sections as `## …`) or from a
-// `*.testprotokoll.json` (specification §6.2: title, description, steps
-// with id / section / title / text).
+// `*.testprotocol.json` (specification §6.2: title, description, steps
+// with id / section / title / text). The German form of both is still read (Keys.hpp).
 //
 // An item can carry actions that the tool triggers in the application under test
 // (docs/Specification.md §6): in Markdown as a code piece
-// `aktion: name key=value`, in JSON as "aktionen". An item whose title begins
-// with "Vorbereiten" (JSON: "kind": "prep") is a preparation: it gets no verdict
+// `action: name key=value`, in JSON as "actions". An item whose title begins
+// with "Prepare" (JSON: "kind": "prep") is a preparation: it gets no verdict
 // and does not count.
 //
 // The test log (`*.testlog.json`) has a fixed format (specification §6) and is
@@ -58,11 +58,12 @@ namespace sichttest
     Protocol fromJsonObject(const QJsonObject& root_, const QString& path);
 
     // --- Actions (specification §6) -----------------------------------------
-    // An action is an object { "aktion": name, "mit": { key: value }, "text"?, "frist"? }.
+    // After loading, an action is an object { "aktion": name, "mit": { key: value }, "text"?,
+    // "frist"? } whatever form the list has; the test log carries it like this.
     // A name with @ in front refers to the actions of the item with this id.
 
-    // Read the content of a code piece `aktion: <name> [value] [key=value …]` (without
-    // the leading "aktion:"). Values with blanks in "…"; values without a key arrive as
+    // Read the content of a code piece `action: <name> [value] [key=value …]` (without
+    // the leading "action:"). Values with blanks in "…"; values without a key arrive as
     // the argument "wert".
     QJsonObject parseAction(const QString& piece);
 
@@ -110,7 +111,7 @@ namespace sichttest
     // A run without open steps (summary.open of the test log) is not resumed.
     bool isFinished(const QJsonObject& log);
 
-    // Protocols of a folder: *.testprotokoll.json and every *.md with steps;
+    // Protocols of a folder: *.testprotocol.json, *.testprotokoll.json and every *.md with steps;
     // with a pattern only the files that match it.
     QStringList findProtocols(const QString& folder, const QString& pattern = {});
 }

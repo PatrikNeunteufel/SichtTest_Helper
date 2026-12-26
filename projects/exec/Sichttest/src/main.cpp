@@ -12,6 +12,7 @@
 
 #include "Results.hpp"
 #include "Indicator.hpp"
+#include "Keys.hpp"
 #include "Project.hpp"
 #include "Protocol.hpp"
 #include "AppControl.hpp"
@@ -140,7 +141,8 @@ namespace
             {
                 const QFileInfo fi(target);
                 if (fi.isDir()) folder = fi.absoluteFilePath();
-                else if (fi.fileName().endsWith(QLatin1String(".projekt.json"), Qt::CaseInsensitive))
+                else if (fi.fileName().endsWith(QLatin1String(".project.json"), Qt::CaseInsensitive)
+                         || fi.fileName().endsWith(QLatin1String(".projekt.json"), Qt::CaseInsensitive))
                 {
                     // Sichttest <project file>: its lists (specification §7).
                     m_projectNamed = fi.absoluteFilePath();
@@ -269,6 +271,7 @@ namespace
             selfTestArchive(d, check, click);
             selfTestIndicator(d, check, click);
             selfTestLists(d, check);
+            selfTestForms(d, check);
 #ifdef Q_OS_WIN
             error += selfTestControl(out);
             selfTestActions(d, check, click);
@@ -401,7 +404,7 @@ namespace
             m_splitter = new QSplitter(Qt::Vertical, rightPane);
             m_splitter->setChildrenCollapsible(false);
             m_text = new QTextBrowser(m_splitter);
-            // Links `<key>:<value>` trigger the action that the `abbildung` gives to the key.
+            // Links `<key>:<value>` trigger the action that the `mapping` gives to the key.
             m_text->setOpenLinks(false);
             connect(m_text, &QTextBrowser::anchorClicked, this, [this](const QUrl& url) { followLink(url); });
 
@@ -1679,7 +1682,7 @@ namespace
             return z.value(name).toObject().value(QStringLiteral("steht")).toBool() ? 1 : 0;
         }
 
-        // What to offer of the teardown of the list right now: an action with "wenn" only as long
+        // What to offer of the teardown of the list right now: an action with "when" only as long
         // as its state is not reported as cleared.
         QJsonArray dueTeardown() const
         {
@@ -1707,7 +1710,7 @@ namespace
         }
 
         // Test log: zustaende is what the application reported last. test_db.active follows the
-        // state that the teardown from test_db.ende names — otherwise the rule from v0.3.5 applies.
+        // state that the teardown from test_db.end names — otherwise the rule from v0.3.5 applies.
         void keepStates()
         {
             if (m_p.path.isEmpty()) return;
@@ -1731,7 +1734,7 @@ namespace
         int testDbState() const
         {
             for (const QJsonValue& v : std::as_const(m_p.teardown))
-                if (v.toObject().value(QStringLiteral("feld")).toString() == QLatin1String("test_db.ende"))
+                if (v.toObject().value(QStringLiteral("feld")).toString() == QLatin1String("test_db.end"))
                     return stateOf(v.toObject().value(QStringLiteral("wenn")).toString());
             return -1;
         }
@@ -1949,7 +1952,7 @@ namespace
             }
         }
 
-        // A link triggers an action if its scheme is a key of the `abbildung` (§6.2). `tab` and
+        // A link triggers an action if its scheme is a key of the `mapping` (§6.2). `tab` and
         // `sql` count even without a line there: then the manual step is shown.
         bool linkIsAction(const QString& kind) const
         {
@@ -2026,9 +2029,9 @@ namespace
                     return;
                 }
                 QJsonObject a = m_run.list.at(m_run.pos).toObject();
-                // From the mapping of the project: the predefined key "fortgesetzt" tells the
+                // From the mapping of the project: the predefined key "resumed" tells the
                 // application whether the run already carries a verdict (§6.4, §7).
-                // The value {fortgesetzt} does the same in every action (§6.2).
+                // The value {resumed} does the same in every action (§6.2).
                 QJsonObject args = a.value(QStringLiteral("mit")).toObject();
                 bool filled = false;
                 if (a.contains(QStringLiteral("feld")) && args.contains(QStringLiteral("fortgesetzt")))
@@ -2038,7 +2041,7 @@ namespace
                 }
                 const QStringList keyNames = args.keys();
                 for (const QString& k : keyNames)
-                    if (args.value(k).toString() == QLatin1String("{fortgesetzt}"))
+                    if (isResumedPlaceholder(args.value(k).toString()))
                     {
                         args.insert(k, m_run.resuming);
                         filled = true;
@@ -2070,7 +2073,7 @@ namespace
                     continue;
                 }
 
-                // Time limit per call 10 s, in JSON changeable per action as "frist" in seconds;
+                // Time limit per call 10 s, in JSON changeable per action as "timeout" in seconds;
                 // if the action waits for the human, there is none.
                 m_run.cancellable = flags.contains(QLatin1String("wartet_auf_mensch"));
                 m_run.ended = flags.contains(QLatin1String("beendet_anwendung"));
@@ -2107,7 +2110,7 @@ namespace
             {
                 const QString field = a.value(QStringLiteral("feld")).toString();
                 if (field == QLatin1String("test_db")) m_p.testDb.insert(QStringLiteral("active"), true);
-                else if (field == QLatin1String("test_db.ende")) m_p.testDb.insert(QStringLiteral("active"), false);
+                else if (field == QLatin1String("test_db.end")) m_p.testDb.insert(QStringLiteral("active"), false);
             }
             // A preparation that ran has set something up: the teardown becomes due (again).
             if (status == QLatin1String("ok") && m_run.idx >= 0 && isPreparation(stepAt(m_run.idx)))
@@ -2752,6 +2755,91 @@ namespace
                    QStringLiteral("JSON: aktionen mit Verweis und Frist; Abschnitt ohne eigene Vorbereitung nimmt die der Liste"));
         }
 
+        // The English form and the German one lead to the same list and the same project (§6, §7).
+        void selfTestForms(const QDir& d, const Check& check)
+        {
+            const QString mdPath = d.filePath(QStringLiteral("Aktionen.md"));
+            const QByteArray german = actionList().toUtf8();
+            QByteArray english = german;
+            english.replace("**Anwendung:**", "**Application:**").replace("`aktion: ", "`action: ").replace("Vorbereiten", "Prepare");
+            const Protocol mg = fromMarkdown(QString::fromUtf8(german), mdPath);
+            const Protocol me = fromMarkdown(QString::fromUtf8(english), mdPath);
+            QByteArray meSteps = QJsonDocument(me.steps).toJson();
+            meSteps.replace("Prepare", "Vorbereiten");
+            check(!english.contains("aktion:") && me.steps.size() == 9 && meSteps == QJsonDocument(mg.steps).toJson()
+                   && me.application == mg.application && me.notes == mg.notes,
+                   QStringLiteral("Markdown: Application, action und Prepare lesen sich wie Anwendung, aktion und Vorbereiten"));
+            const Protocol word = fromMarkdown(QStringLiteral(
+                "- [ ] **P1 Prepared data:** a\n- [ ] **P2 prepare it:** b\n- [ ] **P3 Prepare:** c\n"), mdPath);
+            check(word.steps.size() == 3 && !isPreparation(word.steps.at(0).toObject())
+                   && isPreparation(word.steps.at(1).toObject()) && isPreparation(word.steps.at(2).toObject()),
+                   QStringLiteral("Prepare gilt als ganzes Wort: »Prepared data« bleibt ein gewöhnlicher Punkt"));
+
+            const QDir folder(d.filePath(QStringLiteral("formen")));
+            QDir(folder.absolutePath()).removeRecursively();
+            const QString fileG = folder.filePath(QStringLiteral(".sichttest/sichttest.projekt.json"));
+            const QString fileE = folder.filePath(QStringLiteral(".sichttest/sichttest.project.json"));
+            const QString listG = folder.filePath(QStringLiteral("listen/form.testprotokoll.json"));
+            const QString listE = folder.filePath(QStringLiteral("listen/form.testprotocol.json"));
+            bool written = writeFile(fileG, QByteArray(R"({ "schema": 1, "anwendung": "MyApp",
+                "start": { "exe": "bin/my.exe", "argumente": [ "--testing" ] },
+                "listen": [ { "ordner": "listen", "ablage": "logs" }, { "ordner": "md", "muster": "A_*.md" } ],
+                "gewichtung": { "hand": [ "h.json" ], "git": [ "g.json" ] },
+                "abbildung": { "tab": "show_tab title", "test_db": "db_setup name fortgesetzt", "test_db.ende": "db_down wenn=db" } })"));
+            written = written && writeFile(fileE, QByteArray(R"({ "schema": 2, "application": "MyApp",
+                "start": { "exe": "bin/my.exe", "arguments": [ "--testing" ] },
+                "lists": [ { "folder": "listen", "storage": "logs" }, { "folder": "md", "pattern": "A_*.md" } ],
+                "weighting": { "manual": [ "h.json" ], "git": [ "g.json" ] },
+                "mapping": { "tab": "show_tab title", "test_db": "db_setup name resumed", "test_db.end": "db_down when=db" } })"));
+            written = written && writeFile(listG, QByteArray(R"({ "title": "F", "anwendung": "Other", "test_db": { "name": "t" },
+                "vorbereitung": [ { "aktion": "open", "mit": { "when": "1", "action": "x" }, "text": "O", "frist": 60 } ],
+                "nachbereitung": [ { "aktion": "down", "wenn": "db", "text": "D" } ],
+                "steps": [ { "id": "f-01", "title": "E", "text": "…", "tab": "T", "aktionen": [ { "aktion": "go", "mit": {}, "frist": 5 } ] },
+                           { "id": "f-02", "title": "Z", "text": "…", "aktionen": [ { "aktion": "@f-01" } ] } ] })"));
+            written = written && writeFile(listE, QByteArray(R"({ "title": "F", "application": "Other", "test_db": { "name": "t" },
+                "preparation": [ { "action": "open", "arguments": { "when": "1", "action": "x" }, "text": "O", "timeout": 60 } ],
+                "teardown": [ { "action": "down", "when": "db", "text": "D" } ],
+                "steps": [ { "id": "f-01", "title": "E", "text": "…", "tab": "T", "actions": [ { "action": "go", "arguments": {}, "timeout": 5 } ] },
+                           { "id": "f-02", "title": "Z", "text": "…", "actions": [ { "action": "@f-01" } ] } ] })"));
+
+            const Project g = loadProject(fileG);
+            const Project e = loadProject(fileE);
+            bool same = written && g.valid() && e.valid() && g.schema == 1 && e.schema == 2 && e.application == QLatin1String("MyApp")
+                        && g.application == e.application && g.startExe == e.startExe && g.startArguments == e.startArguments
+                        && e.startArguments.size() == 1 && g.lists.size() == 2 && e.lists.size() == 2
+                        && g.weightingNamed && e.weightingNamed && g.weighting == e.weighting
+                        && e.weighting.value(QStringLiteral("manual")).toArray().size() == 1;
+            for (int n = 0; same && n < 2; ++n)
+                same = g.lists.at(n).path == e.lists.at(n).path && g.lists.at(n).storage == e.lists.at(n).storage
+                       && g.lists.at(n).pattern == e.lists.at(n).pattern;
+            check(same && e.lists.at(0).storage.endsWith(QLatin1String("/logs")) && e.lists.at(1).pattern == QLatin1String("A_*.md"),
+                   QStringLiteral("Projektdatei: schema 2 (englisch) und schema 1 (deutsch) ergeben dasselbe Projekt"));
+            check(QFileInfo(findProjectFile(folder.filePath(QStringLiteral("listen")))) == QFileInfo(fileE),
+                   QStringLiteral("Projektdatei: liegen beide Namen nebeneinander, gilt sichttest.project.json"));
+
+            const Project before = project();
+            setProject(g);
+            const Protocol pg = sichttest::load(listG);
+            setProject(e);
+            const Protocol pe = sichttest::load(listE);
+            const QStringList found = protocolsOfProject(e);
+            const bool sameRun = logStem(listG) == logStem(listE) && logStem(listE) == QLatin1String("form")
+                                 && logFolder(listG) == logFolder(listE);
+            setProject(before);
+            const QJsonArray prep = actionsOf(pe, 0);
+            check(pe.steps.size() == 3 && pe.steps == pg.steps && pe.teardown == pg.teardown && pe.teardown.size() == 2
+                   && pe.application == QLatin1String("Other") && pg.application == pe.application
+                   && pe.notes.isEmpty() && actionsOf(pe, 2).size() == 2 && !pe.steps.at(1).toObject().contains(QStringLiteral("actions"))
+                   && pe.teardown.at(1).toObject().value(QStringLiteral("wenn")).toString() == QLatin1String("db"),
+                   QStringLiteral("JSON-Liste: englische und deutsche Form ergeben dieselben Schritte, Aktionen und Nachbereitung"));
+            check(prep.size() == 2 && prep.at(0).toObject().value(QStringLiteral("mit")).toObject().contains(QStringLiteral("fortgesetzt"))
+                   && prep.at(1).toObject().value(QStringLiteral("mit")).toObject()
+                          == QJsonObject{ { QStringLiteral("when"), QStringLiteral("1") }, { QStringLiteral("action"), QStringLiteral("x") } },
+                   QStringLiteral("Argumente gehören der Anwendung: ihre Schlüssel bleiben; resumed geht unter P 1 als fortgesetzt"));
+            check(found.size() == 2 && found.contains(QFileInfo(listE).absoluteFilePath()) && sameRun,
+                   QStringLiteral("*.testprotocol.json wird gefunden; eine umbenannte Liste behält ihre Läufe"));
+        }
+
         // The buttons ▶ against the probe.
         void selfTestActions(const QDir& d, const Check& check, const std::function<bool(const QString&)>& click)
         {
@@ -3121,11 +3209,13 @@ namespace
             check(!m_standingNotice->isHidden() && m_standingText->text().contains(QStringLiteral("steht noch: probe (hergestellt)")),
                    QStringLiteral("Zustand: nach der Vorbereitung steht er wieder, die Zeile sagt es"));
             startActions(v0, QJsonArray{ QJsonObject{ { QStringLiteral("aktion"), QStringLiteral("echo") },
-                { QStringLiteral("mit"), QJsonObject{ { QStringLiteral("lauf"), QStringLiteral("{fortgesetzt}") } } } } });
+                { QStringLiteral("mit"), QJsonObject{ { QStringLiteral("lauf"), QStringLiteral("{fortgesetzt}") },
+                                                      { QStringLiteral("run"), QStringLiteral("{resumed}") } } } } });
             waitUntil([&] { return !m_run.active; }, 5000);
             log = triggeredActions(QStringLiteral("V0"));
-            check(text(log, int(log.size()) - 1).contains(QLatin1String("\"lauf\":true")),
-                   QStringLiteral("{fortgesetzt}: der Platzhalter wird in jeder Aktion gefüllt"));
+            check(text(log, int(log.size()) - 1).contains(QLatin1String("\"lauf\":true"))
+                   && text(log, int(log.size()) - 1).contains(QLatin1String("\"run\":true")),
+                   QStringLiteral("{resumed} und {fortgesetzt}: der Platzhalter wird in jeder Aktion gefüllt"));
 
             showStep(findStep(QStringLiteral("s-02")));
             click(QStringLiteral("▶ Herstellen"));

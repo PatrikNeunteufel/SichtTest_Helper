@@ -49,7 +49,7 @@ SichtTest_Helper/
 ├── projects/exec/Sichttest/src/        das Werkzeug
 │   ├── main.cpp                Fenster, Aufrufe, Selbsttest
 │   ├── Protocol.hpp/.cpp       Listen lesen, Testlog und Report schreiben (ohne Widgets)
-│   ├── Project.hpp/.cpp        die Projektdatei sichttest.projekt.json
+│   ├── Project.hpp/.cpp        die Projektdatei sichttest.project.json
 │   ├── Results.hpp/.cpp        die Ergebnis-DB einer Ablage
 │   ├── Indicator.hpp/.cpp      der Nachtest-Indikator
 │   ├── AppControl.hpp/.cpp     Anwendungen annehmen, Aktionen aufrufen
@@ -108,9 +108,9 @@ Sichttest --steuerung
   Protokoll; beim ersten Start der Ordner `.claude/handover`, vom
   Arbeitsverzeichnis oder vom Ort der Exe aufwärts gesucht.
 - Liegt im Ordner oder darüber ein Ordner `.sichttest` mit einer
-  `sichttest.projekt.json`, gelten deren Listen und Ablage (siehe „Projektdatei").
+  `sichttest.project.json`, gelten deren Listen und Ablage (siehe „Projektdatei").
 - Eine ausdrücklich genannte Projektdatei muss ebenfalls in einem Ordner
-  `.sichttest` liegen; ihr Name ist frei, muss aber auf `.projekt.json` enden.
+  `.sichttest` liegen; ihr Name ist frei, muss aber auf `.project.json` enden.
 - `--steuerung`: so startet die DLL der geprüften Anwendung das Werkzeug, wenn
   keines lauscht. Es öffnet dann die Listen des Projekts dieser Anwendung.
 - `--pruefe` gibt die erkannten Schritte auf die Standardausgabe.
@@ -135,9 +135,9 @@ sonst zählt das Werkzeug durch (`P7`). Haken in der Datei gelten als
 Ausgangsstand: `[x]` Pass, `[!]` Fail, `[-]` übersprungen. Eine Exe in
 Backticks im Vorspann wird erkannt. **Die Liste selbst wird nie verändert.**
 
-**`*.testprotokoll.json`** — dieselbe Liste als JSON: `title`, `description` und
+**`*.testprotocol.json`** — dieselbe Liste als JSON: `title`, `description` und
 `steps`, je Schritt `id`, `section`, `title`, `text`
-(Beispiel: [examples/Example.de.testprotokoll.json](examples/Example.de.testprotokoll.json)).
+(Beispiel: [examples/Example.de.testprotocol.json](examples/Example.de.testprotocol.json)).
 
 ### Aktionen
 
@@ -148,22 +148,22 @@ Ein Punkt kann Aktionen tragen, die das Werkzeug in der geprüften Anwendung aus
 eine ohne Aktionen.
 
 ```markdown
-**Anwendung:** MeineAnwendung
+**Application:** MeineAnwendung
 
 - [ ] **A0 Vorbereiten:** Vorlage laden, dann Bearbeiten einschalten.
-      `aktion: vorlage_laden datei="vorlagen\ansicht A.vorlage"` `aktion: bearbeiten an`
-- [ ] **A1 Die Marke steht an ihrer Zeit:** Marke auf 0:20 setzen. `aktion: marke zeit=0:20`
-- [ ] **A2 Wie A0, aber ohne Bearbeiten:** … `aktion: @A0` `aktion: bearbeiten aus`
+      `action: vorlage_laden datei="vorlagen\ansicht A.vorlage"` `action: bearbeiten an`
+- [ ] **A1 Die Marke steht an ihrer Zeit:** Marke auf 0:20 setzen. `action: marke zeit=0:20`
+- [ ] **A2 Wie A0, aber ohne Bearbeiten:** … `action: @A0` `action: bearbeiten aus`
 ```
 
-- Form: `` `aktion: <name> [wert] [schlüssel=wert …]` ``, Werte mit Leerzeichen in `"…"`. Ein Wert
+- Form: `` `action: <name> [wert] [schlüssel=wert …]` ``, Werte mit Leerzeichen in `"…"`. Ein Wert
   ohne Schlüssel kommt als Argument `wert` an. Im Fenster stehen die Stücke nicht im Text.
-- Ein Punkt, dessen Titel mit **Vorbereiten** beginnt, ist eine Vorbereitung: kein Urteil,
+- Ein Punkt, dessen Titel mit **Prepare** oder **Vorbereiten** beginnt, ist eine Vorbereitung: kein Urteil,
   dafür **▶ Ausführen** und **Weiter →**; er zählt nicht mit. Vor dem ersten Abschnitt gilt er
   für die ganze Liste.
 - Die Aktionen eines gewöhnlichen Punkts laufen nur auf **▶ Herstellen**. **↺ Vorbereitung**
   wiederholt die Vorbereitung des Abschnitts.
-- `` `aktion: @A0` `` führt die Aktionen des Punkts `A0` an dieser Stelle aus.
+- `` `action: @A0` `` führt die Aktionen des Punkts `A0` an dieser Stelle aus.
 - Vor Aktionen, die Ungespeichertes verwerfen können, fragt das Werkzeug nach. Der Haken
   **In dieser Sitzung nicht mehr fragen** stellt das ab, bis das Werkzeug beendet wird.
 - Hat die Anwendung das Werkzeug gestartet und wird sie beendet, bietet es unter der
@@ -171,56 +171,60 @@ eine ohne Aktionen.
   neu starten.
 - Scheitert eine Aktion oder kennt die Anwendung sie nicht, steht die Meldung rot am Punkt und
   darunter der Handgriff als Text. Der Lauf hält nie an, das Urteil bleibt beim Menschen.
-- In JSON: `"anwendung"`, `"vorbereitung": [ … ]` an der Wurzel, je Schritt `"aktionen": [ { "aktion":
-  …, "mit": { … }, "text": …, "frist": Sekunden } ]`, `"kind": "prep"` für eine Vorbereitung,
-  `"nachbereitung": [ … ]` an der Wurzel für das Ende des Laufs.
+- In JSON: `"application"`, `"preparation": [ … ]` an der Wurzel, je Schritt `"actions": [ { "action":
+  …, "arguments": { … }, "text": …, "timeout": Sekunden } ]`, `"kind": "prep"` für eine Vorbereitung,
+  `"teardown": [ … ]` an der Wurzel für das Ende des Laufs.
 
 ### Projektdatei
 
-Die Datei `.sichttest/sichttest.projekt.json` im Root des Repos der geprüften Anwendung sagt dem
+Die Datei `.sichttest/sichttest.project.json` im Root des Repos der geprüften Anwendung sagt dem
 Werkzeug, was es über das Projekt wissen muss (Beschreibung:
 [Spezifikation, „Projektdatei“](docs/Specification.de.md#7-die-projektdatei), Vorlage:
-[templates/.sichttest/sichttest.projekt.json](templates/.sichttest/sichttest.projekt.json)).
+[templates/.sichttest/sichttest.project.json](templates/.sichttest/sichttest.project.json)).
 Pfade gelten ab dem Root, also dem Ordner über `.sichttest`; unbekannte Schlüssel werden
 überlesen. Eine Projektdatei, die nicht in einem Ordner `.sichttest` liegt, lädt das Werkzeug
 nicht und meldet es.
 
 ```json
 {
-  "schema": 1,
-  "anwendung": "MeineAnwendung",
-  "start": { "exe": "out/build/MeineAnwendung.exe", "argumente": ["--testing"] },
-  "listen": [
-    { "ordner": "tests/sichttest", "ablage": "tests/sichttest-logs" },
-    { "ordner": "docs", "muster": "Sichttest_*.md" }
+  "schema": 2,
+  "application": "MeineAnwendung",
+  "start": { "exe": "out/build/MeineAnwendung.exe", "arguments": ["--testing"] },
+  "lists": [
+    { "folder": "tests/sichttest", "storage": "tests/sichttest-logs" },
+    { "folder": "docs", "pattern": "Sichttest_*.md" }
   ],
-  "abbildung": { "tab": "tab_zeigen titel", "setup.open": "datei_oeffnen pfad" }
+  "mapping": { "tab": "tab_zeigen titel", "setup.open": "datei_oeffnen pfad" }
 }
 ```
 
 | Schlüssel | Bedeutung | fehlt er |
 |---|---|---|
-| `anwendung` | Name, unter dem sich die Anwendung meldet; gilt für Listen, die keinen nennen | die zuletzt verbundene Anwendung |
+| `application` | Name, unter dem sich die Anwendung meldet; gilt für Listen, die keinen nennen | die zuletzt verbundene Anwendung |
 | `start` | womit **▶ Exe starten** die Anwendung startet | die Exe aus der Liste, ohne Argumente |
-| `listen[]` | Ordner mit Listen (oder einzelne Listen), je mit `ablage` und `muster` | der Root des Projekts, Ablage `sichttest-logs/` im Root |
-| `abbildung` | welche Aktion ein Feld des JSON-Formats auslöst | das Feld wird gelesen und als Text gezeigt |
-| `gewichtung` | Dateien des Nachtest-Indikators: `{ "hand": [ … ], "git": [ … ] }`; auch leer (`{}`) schaltet es den Indikator ein | kein Indikator |
+| `lists[]` | Ordner mit Listen (oder einzelne Listen), je mit `storage` und `pattern` | der Root des Projekts, Ablage `sichttest-logs/` im Root |
+| `mapping` | welche Aktion ein Feld des JSON-Formats auslöst | das Feld wird gelesen und als Text gezeigt |
+| `weighting` | Dateien des Nachtest-Indikators: `{ "manual": [ … ], "git": [ … ] }`; auch leer (`{}`) schaltet es den Indikator ein | kein Indikator |
 
-Das JSON-Format kennt einige Felder, die erst über `abbildung` zu Aktionen werden:
-`setup.close_all_tabs`, `setup.open`, `test_db` und `test_db.ende` (Vorbereitung und
-Nachbereitung der Liste), `tab` und `restart` (am Schritt). Jeder Schlüssel der `abbildung` ist
+Die frühere deutsche Form (`sichttest.projekt.json` mit `anwendung`, `listen`, …, Listen mit
+`aktion:`, `*.testprotokoll.json`) wird weiter gelesen; Tester bis v0.4.0 lesen nur sie. Alle Namen:
+[Spezifikation §7.2](docs/Specification.de.md#72-die-deutsche-form).
+
+Das JSON-Format kennt einige Felder, die erst über `mapping` zu Aktionen werden:
+`setup.close_all_tabs`, `setup.open`, `test_db` und `test_db.end` (Vorbereitung und
+Nachbereitung der Liste), `tab` und `restart` (am Schritt). Jeder Schlüssel von `mapping` ist
 zugleich ein Link im Text (`tab:<Titel>`, `sql:<Abfrage>`, `datei:<Pfad>` …, siehe unten). Welche
 Aktion ein Feld auslöst, bestimmt allein die Projektdatei; das Werkzeug kennt keine
 Aktionsnamen irgendeiner Anwendung.
 
 ### Links im Text eines Schritts
 
-Der Text eines Schritts ist Markdown, in beiden Listenformaten. **Jeder Schlüssel der
-`abbildung` ist zugleich ein Link:** `[Text](<schlüssel>:<wert>)` löst die Aktion aus, die die
+Der Text eines Schritts ist Markdown, in beiden Listenformaten. **Jeder Schlüssel von
+`mapping` ist zugleich ein Link:** `[Text](<schlüssel>:<wert>)` löst die Aktion aus, die die
 Projektdatei dem Schlüssel gibt, und der Wert geht als ihr erstes Argument mit. Ein Schema, das
-die `abbildung` nicht nennt (`https:` …), öffnet sich wie gewohnt außerhalb.
+`mapping` nicht nennt (`https:` …), öffnet sich wie gewohnt außerhalb.
 
-| So steht es im Text | Ein Klick | Zeile der `abbildung` (Beispiel) |
+| So steht es im Text | Ein Klick | Zeile in `mapping` (Beispiel) |
 |---|---|---|
 | `[Datenbank](tab:Datenbank)` | holt den Tab mit diesem Titel nach vorn | `"tab": "tab_zeigen titel"` |
 | `[Abfrage](sql:SELECT%20*%20FROM%20t)` | legt die Abfrage in die Zwischenablage und reicht sie der Anwendung | `"sql": "sql_einfuegen sql"` |
@@ -233,7 +237,7 @@ Schlüssel wählt die Projektdatei frei.
   endet der Link dort. `tab://Titel` gilt wie `tab:Titel`. Als Link taugt ein Schlüssel, der
   mit einem Buchstaben beginnt und nur Kleinbuchstaben, Ziffern, `.`, `+` und `-` trägt
   (`setup.open:` geht, `test_db:` wegen des Unterstrichs nicht).
-- **Argument:** der Wert geht unter dem ersten Schlüssel mit, den die Zeile der `abbildung`
+- **Argument:** der Wert geht unter dem ersten Schlüssel mit, den die Zeile in `mapping`
   nach der Aktion nennt (`pfad` bei `"datei": "datei_oeffnen pfad"`); nennt sie keinen, heißt
   er `wert`.
 - **Verbunden:** die Aktion läuft wie über **▶ Herstellen**; die Antwort der Anwendung steht in
@@ -251,12 +255,13 @@ Schlüssel wählt die Projektdatei frei.
 Trägt ein Schritt das Feld `tab`, steht der Tab zusätzlich als Link **Tab: …** in der Zeile
 unter dem Titel; ein Klick tut dasselbe wie der Link im Text.
 
-Eine Zeile der `abbildung` nennt nach dem Namen der Aktion die Schlüssel, die als Argumente
+Eine Zeile in `mapping` nennt nach dem Namen der Aktion die Schlüssel, die als Argumente
 mitgehen (`"test_db": "testdb_einrichten name seed"`); sie kommen unverändert aus dem Feld der
-Liste. Der Schlüssel **`fortgesetzt`** ist vorbelegt: ihn füllt das Werkzeug beim Aufruf mit
-`true`, wenn der Lauf schon eine Bewertung trägt, sonst mit `false`. Antwortet die Aktion aus
+Liste. Der Schlüssel **`resumed`** ist vorbelegt: ihn füllt das Werkzeug beim Aufruf mit
+`true`, wenn der Lauf schon eine Bewertung trägt, sonst mit `false`; die Anwendung bekommt ihn als
+`fortgesetzt` (Protokoll P 1). Antwortet die Aktion aus
 `test_db` mit `ok`, steht im Testlog `test_db.active: true`; nach einem `ok` der Aktion aus
-`test_db.ende` steht es auf `false`.
+`test_db.end` steht es auf `false`.
 
 Vor jedem Aufruf erlaubt das Werkzeug der Anwendung, ihr Fenster oder einen Dialog nach vorn
 zu holen.
@@ -267,11 +272,11 @@ Vorbereitung gelaufen ist.
 
 **Zustände der Anwendung.** Eine Anwendung kann melden, was sie hergestellt hat und was
 davon noch steht (`meldeZustand("test_db", true, "meinetestdb")` in den Headern). Eine Aktion
-der Nachbereitung nennt mit `"wenn": "test_db"` — in der `abbildung` als
-`"test_db.ende": "testdb_abbauen wenn=test_db"` —, wofür sie da ist. Steht so ein Zustand,
+der Nachbereitung nennt mit `"when": "test_db"` — in `mapping` als
+`"test_db.end": "testdb_abbauen when=test_db"` —, wofür sie da ist. Steht so ein Zustand,
 zeigt das Werkzeug es gleich nach dem Verbinden als Zeile mit dem Knopf **Nachbereitung
 ausführen**, auch wenn er aus einem früheren Lauf übrig ist; das Testlog trägt unter
-`zustaende`, was die Anwendung zuletzt gemeldet hat. Der Wert `{fortgesetzt}` in den
+`zustaende`, was die Anwendung zuletzt gemeldet hat. Der Wert `{resumed}` in den
 Argumenten einer Aktion wird beim Aufruf durch wahr oder falsch ersetzt.
 
 **Build am Urteil.** Jeder bewertete Schritt trägt im Testlog `build` mit der Exe und ihrem
@@ -303,7 +308,7 @@ Ein fortgesetzter Lauf ohne Verbindung behält, was sein Testlog schon nennt.
 
 ## Nachtest-Indikator
 
-Nennt die Projektdatei `gewichtung`, zeigt das Werkzeug an jedem offenen Schritt, wie dringend
+Nennt die Projektdatei `weighting`, zeigt das Werkzeug an jedem offenen Schritt, wie dringend
 er wieder zu prüfen ist: **🔴** dringend (ab 0,7), **🟡** empfohlen (ab 0,3), ohne Zeichen
 unkritisch. Die Begründung steht am Schritt, die Listenwahl nennt je Liste die Zahl der 🔴 und 🟡.
 Als getestet gilt ein Schritt an dem Tag, an dem sein Urteil fiel — auch in einem Lauf, der
@@ -322,8 +327,8 @@ der Pfad steht im Tooltip.
 Ergebnis-DB der Ablage, über alle Listen. Verglichen wird gegen den Build, gegen den der Pass
 fiel.
 
-Die **Hand-Datei** (`hand`) pflegt, wer den Code ändert (Vorlage:
-[templates/test-gewichtung.json](templates/test-gewichtung.json)):
+Die **Hand-Datei** (`manual`) pflegt, wer den Code ändert (Vorlage:
+[templates/test-weighting.json](templates/test-weighting.json)):
 
 ```json
 { "auto_weight": 0.5,
@@ -336,7 +341,7 @@ Die **Hand-Datei** (`hand`) pflegt, wer den Code ändert (Vorlage:
 Areas im Feld `areas` der Liste (JSON-Format). Die **git-Datei** (`git`) schreibt ein git-Hook:
 je Area der jüngste Commit, der ihre `paths` berührt hat. Der Hook liegt im Paket unter
 `werkzeuge/` (`install_hooks.ps1` im Repo der Anwendung einmal je Klon aufrufen, braucht
-Python); er liest die Pfade aus der Projektdatei — die erste Datei unter `hand` gehört zur
+Python); er liest die Pfade aus der Projektdatei — die erste Datei unter `manual` gehört zur
 ersten unter `git`, und so weiter. Die git-Datei ist rechnerlokal und gehört nicht ins Repo.
 
 **↷ Unkritische überspringen** markiert alle offenen Schritte unter 0,3 als übersprungen;
