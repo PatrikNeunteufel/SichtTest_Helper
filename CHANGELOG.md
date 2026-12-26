@@ -13,7 +13,7 @@ own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-th
   [Integration Guide](docs/Integration_Guide.md), [templates/](templates/) for applications, an
   example project in [examples/project/](examples/project/), [Releasing](docs/Releasing.md)
   (replaces `docs/GitHub_Einrichtung.md`). `beispiele/` is now `examples/`.
-- Build: CMakeCraft v0.13.1 (MSVC compiles in parallel with `/MP8` and with `/bigobj`; the configuration `Testing` is optimized with asserts and debug info). `CMakeLists.txt` now calls `project(SichtTest_Helper LANGUAGES NONE)`, required since v0.13.0.
+- Build: CMakeCraft v0.20.0 (MSVC compiles in parallel with `/MP8` and with `/bigobj`; the configuration `Testing` is optimized with asserts and debug info). `CMakeLists.txt` now calls `project(SichtTest_Helper LANGUAGES NONE)`, required since v0.13.0. `CMakePresets.json` is at the state of v0.20.0: the Visual Studio presets name the generator `Visual Studio 18 2026` and need CMake 4.2 or newer.
 
 ## v0.4.0 — 2026-10-11 · S 1.1 · P 1.1
 

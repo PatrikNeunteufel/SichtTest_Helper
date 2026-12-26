@@ -2,8 +2,8 @@
   "version": 6,
   "vendor": {
     "cmake-architecture-v2": {
-      "version": "0.1.0",
-      "date": "2025-12-03",
+      "version": "0.2.2",
+      "date": "2026-12-26",
       "description": "Team-weite Presets für CMake Architecture V2"
     }
   },
@@ -40,7 +40,8 @@
     {
       "name": "windows-vs-base",
       "hidden": true,
-      "generator": "Visual Studio 17 2022",
+      "description": "The only place that names the Visual Studio generator; all VS presets inherit it. It must be named: without it the Visual Studio IDE takes Ninja and fails. VS 2026 needs CMake 4.2 or newer. For another VS version change this line, or pass -G on the command line for a single run.",
+      "generator": "Visual Studio 18 2026",
       "binaryDir": "${sourceDir}/out/build/${presetName}",
       "installDir": "${sourceDir}/out/install/${presetName}",
       "cacheVariables": {
@@ -70,7 +71,7 @@
       "hidden": true,
       "architecture": {
         "value": "Win32",
-        "strategy": "external"
+        "strategy": "set"
       }
     },
     {
@@ -78,7 +79,7 @@
       "hidden": true,
       "architecture": {
         "value": "x64",
-        "strategy": "external"
+        "strategy": "set"
       }
     },
     {
@@ -86,7 +87,7 @@
       "hidden": true,
       "architecture": {
         "value": "ARM",
-        "strategy": "external"
+        "strategy": "set"
       }
     },
     {
@@ -94,7 +95,7 @@
       "hidden": true,
       "architecture": {
         "value": "ARM64",
-        "strategy": "external"
+        "strategy": "set"
       }
     },
 
@@ -113,7 +114,7 @@
       "hidden": true,
       "inherits": [ "windows-vs-base", "vs-x64-base" ],
       "toolset": {
-        "strategy": "external",
+        "strategy": "set",
         "value": "ClangCL"
       }
     },
@@ -122,7 +123,7 @@
       "hidden": true,
       "inherits": [ "windows-vs-base", "vs-ARM64-base" ],
       "toolset": {
-        "strategy": "external",
+        "strategy": "set",
         "value": "ClangCL"
       }
     },
@@ -228,7 +229,13 @@
     {
       "name": "win-ninja-clang",
       "hidden": true,
+      "description": "clang/clang++ with Ninja. The vendor block is read by Visual Studio only: without it IntelliSense takes clang++ for C++17 (seen with VS 18.13); the mode is for x64.",
       "inherits": [ "windows-ninja-base", "ninja-single" ],
+      "vendor": {
+        "microsoft.com/VisualStudioSettings/CMake/1.0": {
+          "intelliSenseMode": "windows-clang-x64"
+        }
+      },
       "cacheVariables": {
         "CMAKE_C_COMPILER": "clang",
         "CMAKE_CXX_COMPILER": "clang++"
@@ -243,7 +250,7 @@
     {
       "name": "craft-selftest",
       "displayName": "CMakeCraft • Selftest • Ninja Clang Debug",
-      "description": "Build-System-Phasentests (RUN_BUILD_SYSTEM_TESTS=ON). In Konsumenten-Projekten nur als Smoke-Check nach einem Snapshot-Sync noetig.",
+      "description": "Build-System-Phasentests (RUN_BUILD_SYSTEM_TESTS=ON). In Konsumenten-Projekten nur als Smoke-Check nach einem Wechsel des Pins (cmakecraft.pin) noetig.",
       "inherits": [ "win-ninja-clang" ],
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
