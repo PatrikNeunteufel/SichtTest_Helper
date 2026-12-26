@@ -102,8 +102,7 @@ The points that matter:
 
 An application that allows only one instance per executable: when the tester starts MyApp itself
 (`start` in the project file) while MyApp is already running without `--testing`, the second start
-ends at once; the tester then reports “gestartet, aber nicht verbunden” (started but not
-connected).
+ends at once; the tester then reports “started but not connected”.
 
 ## 4. The project file
 
@@ -169,10 +168,10 @@ should be tested again.
 |---|---|
 | `--testing` says the DLL is missing | the package was not found at configure time (see the warning), or the executable was not rebuilt after changing the pin |
 | the tester reports the versions as incompatible | MyApp's pin is too old or too new for the tester; raise the pin, or update the tester |
-| “gestartet, aber nicht verbunden” | MyApp is already running without `--testing`, or `connect()` is never reached |
-| “Die Projektdatei … liegt nicht in einem Ordner .sichttest.” | the project file is not in a folder named `.sichttest` |
+| “started but not connected” | MyApp is already running without `--testing`, or `connect()` is never reached |
+| “The project file … is not in a folder .sichttest.” | the project file is not in a folder named `.sichttest` |
 | old DLL after changing the version | build the executable again; if a package was rebuilt under the same version, delete `.externals/sichttest/<version>/` |
-| an action does nothing, the item shows “von Hand:” | MyApp answered `error`, `unknown` or `invalid`; the reason is in red at the item and in the test log under `actions` |
+| an action does nothing, the item shows “by hand:” | MyApp answered `error`, `unknown` or `invalid`; the reason is in red at the item and in the test log under `actions` |
 
 ## Updating
 

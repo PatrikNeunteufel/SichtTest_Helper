@@ -20,8 +20,9 @@ always given by the human.
   [docs/Specification.md](docs/Specification.md)
 - **What each version added:** [CHANGELOG.md](CHANGELOG.md)
 
-The user interface is German (for example the button **▶ Herstellen**). This documentation quotes
-its texts as they are and gives the meaning on first use.
+The user interface is in German or English; German is the default, and the choice is at the top
+right of the window ([Specification §6.9](docs/Specification.md#69-language)). This documentation
+quotes the English texts, the German one the German texts.
 
 **Built with [CMakeCraft](https://github.com/PatrikNeunteufel/CMakeCraft):** the build system is
 not part of the repository; configure fetches the version named in `cmakecraft.pin`. What is
@@ -53,7 +54,9 @@ SichtTest_Helper/
 │   ├── Results.hpp/.cpp        the result database of a storage
 │   ├── Indicator.hpp/.cpp      the retest indicator
 │   ├── AppControl.hpp/.cpp     accepting applications, calling actions
+│   ├── Language.hpp/.cpp       the language of the window
 │   └── Channel.hpp/.cpp        the pipe the tool listens on
+├── projects/exec/Sichttest/translations/   the German texts (sichttest_de.ts)
 ├── projects/libs/SichttestControl/   the DLL for the application under test (no Qt)
 │   ├── include/                the three headers: C, C++, Qt
 │   └── src/                    channel, protocol, interface
@@ -162,17 +165,16 @@ without actions.
   go in `"…"`. A value without a key arrives as argument `value` (`wert` for a DLL up to v0.4.0). The window does not
   show these snippets in the text.
 - An item whose title starts with **Prepare** is a preparation: no verdict, but
-  **▶ Ausführen** (run) and **Weiter →** (next); it is not counted. Before the first section it
+  **▶ Run** and **Next →**; it is not counted. Before the first section it
   applies to the whole list.
-- The actions of an ordinary item run only on **▶ Herstellen** (“establish”).
-  **↺ Vorbereitung** repeats the preparation of the section.
+- The actions of an ordinary item run only on **▶ Set up**.
+  **↺ Preparation** repeats the preparation of the section.
 - `` `action: @A0` `` runs the actions of item `A0` at this point.
 - Before actions that may discard unsaved work, the tool asks. The checkbox
-  **In dieser Sitzung nicht mehr fragen** (“don't ask again in this session”) turns this off until
+  **Do not ask again in this session** turns this off until
   the tool is closed.
-- If the application started the tool and then exits, the tool offers **Tester beenden** (“close
-  tester”) below the status line. It never closes by itself: the application may just be
-  restarting.
+- If the application started the tool and then exits, the tool offers **Quit tester** below the
+  status line. It never closes by itself: the application may just be restarting.
 - If an action fails or the application does not know it, the message appears in red at the item,
   with the manual step as text below it. The run never stops; the verdict stays with the human.
 - In JSON: `"application"`, `"preparation": [ … ]` at the root, per step
@@ -204,7 +206,7 @@ file that does not lie in a folder `.sichttest` is not loaded, and the tool says
 | Key | Meaning | if missing |
 |---|---|---|
 | `application` | name the application reports itself with; applies to lists that name none | the application connected last |
-| `start` | how **▶ Exe starten** (start exe) launches the application | the executable from the list, without arguments |
+| `start` | how **▶ Start exe** launches the application | the executable from the list, without arguments |
 | `lists[]` | folders with lists (or single lists), each with `storage` and `pattern` (file pattern) | the project root, storage `sichttest-logs/` in the root |
 | `mapping` | which action a field of the JSON format triggers | the field is read and shown as text |
 | `weighting` | files of the retest indicator: `{ "manual": [ … ], "git": [ … ] }`; even empty (`{}`) it switches the indicator on | no indicator |
@@ -241,10 +243,10 @@ key freely.
   works, `test_db:` does not because of the underscore).
 - **Argument:** the value goes along under the first key the `mapping` line names after the
   action (`pfad` for `"datei": "datei_oeffnen pfad"`); if it names none, the key is `value`.
-- **Connected:** the action runs as with **▶ Herstellen**; the application's answer appears in the
+- **Connected:** the action runs as with **▶ Set up**; the application's answer appears in the
   line next to the action buttons, and the test log records the call under `actions` of the step
   shown.
-- **Not connected:** that line shows the manual step (“von Hand: …”, “by hand: …”). `tab:` and
+- **Not connected:** that line shows the manual step (“by hand: …”). `tab:` and
   `sql:` show it even if the project file does not map them. The query of an `sql:` link is on the
   clipboard in any case.
 - **The application answers with an error** (for example: no open tab with this title): the line
@@ -266,19 +268,18 @@ Before each call the tool allows the application to bring its window or a dialog
 The tool offers the teardown of a list when the last item is rated, and on closing — there also
 when nothing is rated yet but an action of the preparation has already run.
 
-**States of the application.** An application can report what it has set up and what of it is
-still standing (`meldeZustand("test_db", true, "mytestdb")` in the headers). A teardown action
-names with `"when": "test_db"` — in the `mapping` as
-`"test_db.end": "testdb_abbauen when=test_db"` — what it is for. If such a state is standing, the
-tool shows it right after connecting as a line with the button **Nachbereitung ausführen** (“run
-teardown”), even when it is left over from an earlier run; the test log records under `states`
-what the application reported last. The value `{resumed}` in the arguments of an action is
+**States of the application.** An application can report what it has set up and what of it is still
+standing (`reportState("test_db", true, "mytestdb")` in the headers). A teardown action names with
+`"when": "test_db"` — in the `mapping` as `"test_db.end": "testdb_abbauen when=test_db"` — what it
+is for. If such a state is standing, the tool shows it right after connecting as a line with the
+button **Run teardown**, even when it is left over from an earlier run; the test log records under
+`states` what the application reported last. The value `{resumed}` in the arguments of an action is
 replaced by true or false at call time.
 
 **Build at the verdict.** Every rated step carries `build` in the test log, with the executable
 and its timestamp at the moment of rating; `build` at the root names the one used last. A verdict
 for a step the list no longer contains stays in the test log and appears at the end under
-“Nicht mehr in der Liste” (“no longer in the list”).
+“No longer in the list”.
 
 ## What it writes
 
@@ -295,7 +296,7 @@ for the folder of the list:
 It writes after every verdict, after every screenshot, when changing step and on closing. On the
 next start the most recent run of the list is resumed as long as it has open steps. If it is
 complete, a new run begins and the header says so; the completed run stays as it is.
-**▶ Neuer Lauf** (new run) starts afresh at any time.
+**▶ New run** starts afresh at any time.
 
 `build` names the executable the run was made against and its timestamp (ISO): that of the
 connected application; without a connection the one from the list or the project. A resumed run
@@ -338,30 +339,30 @@ most recent commit that touched its `paths`. The hook is in the package under `t
 paths from the project file — the first file under `manual` belongs to the first under `git`, and so
 on. The git file is local to the machine and does not belong in the repository.
 
-**↷ Unkritische überspringen** (“skip non-critical”) marks all open steps below 0.3 as skipped;
+**↷ Skip uncritical** marks all open steps below 0.3 as skipped;
 the same button takes exactly these back, steps skipped by hand stay.
 
 ## Statistics and older runs
 
-**Statistik…** opens a separate window: the situation in one sentence, all runs of the list
+**Statistics…** opens a separate window: the situation in one sentence, all runs of the list
 (start, build, counters, test log) and their steps with passes, fails and the last result —
 problem steps first. It stays open and refreshes on every write.
 
 The statistics read from the result database of the storage (`test-results.sqlite`), which
 fills with every write of a test log. Runs from the database of testers up to v0.4.0
 (`testergebnisse.sqlite`) are taken over by themselves; test logs neither database knows are not in it.
-**Ältere Testlogs einlesen** (“import older test logs”) adds all test logs of the storage that are
+**Read older test logs** adds all test logs of the storage that are
 missing in the database — for all lists of the storage, only on this click, and without changing
 any test log. The retest indicator then counts them as well.
 
-**Lauf öffnen** (open run, or a double click) shows an older run in the main window, **read
-only**: verdicts, remarks and images are there, nothing is written. **Diesen Lauf fortsetzen**
-(continue this run) makes it editable; for a completed run the button reads **Diesen Lauf
-bearbeiten** (edit this run). **Zurück zum aktuellen Lauf** returns to the current run.
+**Open run** (or a double click) shows an older run in the main window, **read only**: verdicts,
+remarks and images are there, nothing is written. **Resume this run** makes it editable; for a
+completed run the button reads **Edit this run**. **Back to the current run** returns to the current
+run.
 
 ## Finding archive
 
-Every step keeps a history of its findings. **🗄 Archivieren** (archive) files remark and
+Every step keeps a history of its findings. **🗄 Archive** files remark and
 screenshots with time, verdict and build and clears the field for the next finding; the verdict
 stays. This happens by itself when the remark of an already rated step changes — on re-rating, on
 moving to another step, before a new screenshot. If a verdict gives way to another (or is taken
@@ -370,22 +371,23 @@ remark and screenshots stay at the step.
 
 The archived findings appear in a line below the screenshots (most recent first, all in the
 tooltip), in the test log under `history` of the step and in the report in the section
-**Historie**. The image files stay; a new image gets the next free number.
+**History**. The image files stay; a new image gets the next free number.
 
 ## Operation
 
 | What | How |
 |---|---|
 | Pass / Pass with finding / Fail / Skip | buttons or Ctrl+1 / 2 / 3 / 4; then on to the next open item |
-| Take a verdict back | ○ Offen (open) |
-| Screenshot | Win+Shift+S, then **📋 Screenshot anhängen** (attach), Ctrl+Shift+V or Ctrl+V in the remark field; drag image files into the window |
+| Take a verdict back | ○ Open |
+| Screenshot | Win+Shift+S, then **📋 Attach screenshot**, Ctrl+Shift+V or Ctrl+V in the remark field; drag image files into the window |
 | View / delete a screenshot | hover (preview), double click opens, Del or right click deletes |
-| File a finding, clear the field | **🗄 Archivieren** |
+| File a finding, clear the field | **🗄 Archive** |
 | Bring the step's tab to the front | click **Tab: …** in the line below the title (lists with the field `tab`) |
 | More room for the step text or the remark | drag the splitter between them; its position is kept across sessions |
-| Keep the window above the program | checkbox **Im Vordergrund** (on top) |
-| Only what is left to do | checkbox **Nur offene und Fail zeigen** (show only open and fail) |
-| Hand findings on | **Report-Pfad kopieren** (copy report path) and paste it into the chat |
+| Keep the window above the program | checkbox **On top** |
+| Change the language | box **Deutsch / English** at the top right; takes effect at the next start |
+| Only what is left to do | checkbox **Show only open and Fail** |
+| Hand findings on | **Copy report path** and paste it into the chat |
 
 Fail and Pass with finding require a remark or a screenshot.
 

@@ -1,6 +1,7 @@
 #include "Protocol.hpp"
 
 #include "Keys.hpp"
+#include "Language.hpp"
 #include "Project.hpp"
 
 #include <QDateTime>
@@ -247,8 +248,8 @@ namespace sichttest
                 }
                 if (notes)
                     notes->append(target < 0
-                        ? QStringLiteral("%1: Verweis %2 nennt eine Kennung, die es in der Liste nicht gibt").arg(id, name)
-                        : QStringLiteral("%1: Verweis %2 läuft im Kreis").arg(id, name));
+                        ? Texts::tr("%1: reference %2 names an id that does not exist in the list").arg(id, name)
+                        : Texts::tr("%1: reference %2 runs in a circle").arg(id, name));
                 a.insert(QStringLiteral("unknown"), true);
                 out.append(a);
             }
@@ -485,19 +486,19 @@ namespace sichttest
         p.testDb = root_.value(QStringLiteral("test_db")).toObject();
         if (!p.testDb.isEmpty())
         {
-            const QString text = QStringLiteral("Test-DB »%1« einrichten")
+            const QString text = Texts::tr("Set up test DB “%1”")
                                      .arg(p.testDb.value(QStringLiteral("name")).toString());
             texts.append(QStringLiteral("- ") + text);
             const QJsonObject a = makeAction("test_db", text, [&p](const QString& k) { return p.testDb.value(k); });
             if (!a.isEmpty()) preparation.append(a);
-            const QJsonObject end = makeAction("test_db.end", QStringLiteral("Test-DB abbauen"),
+            const QJsonObject end = makeAction("test_db.end", Texts::tr("Tear down the test DB"),
                                            [](const QString&) { return QJsonValue(); });
             if (!end.isEmpty()) p.teardown.append(end);
         }
         p.setup = root_.value(QStringLiteral("setup")).toObject();
         if (p.setup.value(QStringLiteral("close_all_tabs")).toBool())
         {
-            const QString text = QStringLiteral("Alle offenen Tabs und das aktive Projekt schließen (ohne Speichern-Nachfragen)");
+            const QString text = Texts::tr("Close all open tabs and the active project (without asking to save)");
             texts.append(QStringLiteral("- ") + text);
             const QJsonObject a = makeAction("setup.close_all_tabs", text, [](const QString&) { return QJsonValue(); });
             if (!a.isEmpty()) preparation.append(a);
@@ -505,7 +506,7 @@ namespace sichttest
         const QJsonArray openCount = p.setup.value(QStringLiteral("open")).toArray();
         for (const QJsonValue& v : openCount)
         {
-            const QString text = QStringLiteral("Öffnen: %1").arg(v.toString());
+            const QString text = Texts::tr("Open: %1").arg(v.toString());
             texts.append(QStringLiteral("- ") + text);
             const QJsonObject a = makeAction("setup.open", text, [&v](const QString&) { return v; });
             if (!a.isEmpty()) preparation.append(a);
@@ -522,7 +523,7 @@ namespace sichttest
             QJsonObject s;
             s.insert(QStringLiteral("id"), QStringLiteral("V0"));
             s.insert(QStringLiteral("section"), QString());
-            s.insert(QStringLiteral("title"), QStringLiteral("Vorbereiten"));
+            s.insert(QStringLiteral("title"), Texts::tr("Prepare"));
             s.insert(QStringLiteral("text"), texts.join(QLatin1Char('\n')));
             s.insert(QStringLiteral("remark"), QString());
             s.insert(QStringLiteral("screenshots"), QJsonArray());
@@ -545,13 +546,13 @@ namespace sichttest
             const QString tab = s.value(QStringLiteral("tab")).toString();
             if (!tab.isEmpty())
             {
-                const QJsonObject a = makeAction("tab", QStringLiteral("Tab »%1« nach vorn holen").arg(tab),
+                const QJsonObject a = makeAction("tab", Texts::tr("Bring tab “%1” to the front").arg(tab),
                                             [&tab](const QString&) { return QJsonValue(tab); });
                 if (!a.isEmpty()) actions.prepend(a);
             }
             if (s.value(QStringLiteral("restart")).toBool())
             {
-                const QJsonObject a = makeAction("restart", QStringLiteral("Anwendung neu starten"),
+                const QJsonObject a = makeAction("restart", Texts::tr("Restart the application"),
                                             [](const QString&) { return QJsonValue(); });
                 if (!a.isEmpty()) actions.append(a);
             }
@@ -574,7 +575,7 @@ namespace sichttest
         QFile f(path);
         if (!f.open(QIODevice::ReadOnly))
         {
-            if (error) *error = QStringLiteral("Datei nicht lesbar: %1").arg(path);
+            if (error) *error = Texts::tr("File not readable: %1").arg(path);
             return {};
         }
         const QByteArray raw = f.readAll();
@@ -595,7 +596,7 @@ namespace sichttest
             p = fromMarkdown(QString::fromUtf8(raw), path);
         }
         if (p.steps.isEmpty() && error)
-            *error = QStringLiteral("Keine Schritte in %1 gefunden.").arg(path);
+            *error = Texts::tr("No steps found in %1.").arg(path);
         return p;
     }
 
@@ -652,7 +653,7 @@ namespace sichttest
             s.remove(QStringLiteral("step_actions"));
             s.remove(QStringLiteral("kind"));
             s.insert(QStringLiteral("orphaned"), true);
-            s.insert(QStringLiteral("section"), QStringLiteral("Nicht mehr in der Liste"));
+            s.insert(QStringLiteral("section"), Texts::tr("No longer in the list"));
             protocol.steps.append(s);
         }
         protocol.states = log.value(QStringLiteral("states")).toObject();
@@ -782,14 +783,14 @@ namespace sichttest
     {
         const Counts z = countSteps(protocol.steps);
         QString r;
-        r += QStringLiteral("# Sichttest-Report — %1\n\n").arg(protocol.title);
-        r += QStringLiteral("- Protokoll: `%1`\n").arg(protocol.path);
-        r += QStringLiteral("- Lauf seit: %1 · Stand: %2\n")
+        r += Texts::tr("# Visual test report — %1\n\n").arg(protocol.title);
+        r += Texts::tr("- Protocol: `%1`\n").arg(protocol.path);
+        r += Texts::tr("- Run since: %1 · As of: %2\n")
                  .arg(started, QDateTime::currentDateTime().toString(Qt::ISODate));
         if (!protocol.exe.isEmpty())
-            r += QStringLiteral("- Exe: `%1` (%2)\n")
-                     .arg(protocol.exe, exeTime.isEmpty() ? QStringLiteral("nicht gefunden") : exeTime);
-        r += QStringLiteral("- Ergebnis: ✓ %1 · ✓⚠ %2 · ✗ %3 · ↷ %4 · ○ %5\n")
+            r += Texts::tr("- Exe: `%1` (%2)\n")
+                     .arg(protocol.exe, exeTime.isEmpty() ? Texts::tr("not found") : exeTime);
+        r += Texts::tr("- Result: ✓ %1 · ✓⚠ %2 · ✗ %3 · ↷ %4 · ○ %5\n")
                  .arg(z.pass).arg(z.passRemark).arg(z.fail).arg(z.skip).arg(z.open);
 
         // In detail: fail and pass with a remark, with remark and images.
@@ -806,15 +807,15 @@ namespace sichttest
                 const QString section = s.value(QStringLiteral("section")).toString();
                 if (!section.isEmpty()) r += QStringLiteral("*%1*\n\n").arg(section);
                 const QString remark = s.value(QStringLiteral("remark")).toString().trimmed();
-                r += (remark.isEmpty() ? QStringLiteral("(keine Bemerkung)") : remark)
+                r += (remark.isEmpty() ? Texts::tr("(no remark)") : remark)
                      + QStringLiteral("\n");
                 const QJsonArray images = s.value(QStringLiteral("screenshots")).toArray();
                 for (const QJsonValue& b : images)
                     r += QStringLiteral("\n![%1](%1)\n").arg(b.toString());
             }
         };
-        block(QStringLiteral("fail"), QStringLiteral("✗ Fail"));
-        block(QStringLiteral("pass_remark"), QStringLiteral("✓⚠ Pass mit Befund"));
+        block(QStringLiteral("fail"), Texts::tr("✗ Fail"));
+        block(QStringLiteral("pass_remark"), Texts::tr("✓⚠ Pass with finding"));
 
         // In brief: the rest as a list; a remark stands behind it.
         auto list = [&](const QString& result, const QString& header) {
@@ -834,9 +835,9 @@ namespace sichttest
                 r += QLatin1Char('\n');
             }
         };
-        list(QStringLiteral("skip"), QStringLiteral("↷ Übersprungen"));
-        list(QStringLiteral("open"), QStringLiteral("○ Offen"));
-        list(QStringLiteral("pass"), QStringLiteral("✓ Pass"));
+        list(QStringLiteral("skip"), Texts::tr("↷ Skipped"));
+        list(QStringLiteral("open"), Texts::tr("○ Open"));
+        list(QStringLiteral("pass"), Texts::tr("✓ Pass"));
 
         // Archive of findings (§6.8): earlier findings per step, the newest first.
         bool first = true;
@@ -845,8 +846,8 @@ namespace sichttest
             const QJsonObject s = v.toObject();
             const QJsonArray archive = s.value(QStringLiteral("history")).toArray();
             if (archive.isEmpty()) continue;
-            if (first) { r += QStringLiteral("\n## 🗄 Historie (archivierte Befunde)\n"); first = false; }
-            r += QStringLiteral("\n### %1 %2 (jetzt: %3)\n")
+            if (first) { r += Texts::tr("\n## 🗄 History (archived findings)\n"); first = false; }
+            r += Texts::tr("\n### %1 %2 (now: %3)\n")
                      .arg(s.value(QStringLiteral("id")).toString(), s.value(QStringLiteral("title")).toString(),
                           symbol(s.value(QStringLiteral("result")).toString()));
             for (int n = int(archive.size()) - 1; n >= 0; --n)
@@ -856,7 +857,7 @@ namespace sichttest
                          .arg(h.value(QStringLiteral("archived")).toString().left(16).replace(QLatin1Char('T'), QLatin1Char(' ')),
                               symbol(h.value(QStringLiteral("result")).toString()));
                 const QString remark = h.value(QStringLiteral("remark")).toString().trimmed();
-                r += (remark.isEmpty() ? QStringLiteral("(keine Bemerkung)") : remark) + QStringLiteral("\n");
+                r += (remark.isEmpty() ? Texts::tr("(no remark)") : remark) + QStringLiteral("\n");
                 const QJsonArray images = h.value(QStringLiteral("screenshots")).toArray();
                 for (const QJsonValue& b : images)
                     r += QStringLiteral("\n![%1](%1)\n").arg(b.toString());

@@ -14,7 +14,10 @@ own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-th
   example project in [examples/project/](examples/project/), [Releasing](docs/Releasing.md)
   (replaces `docs/GitHub_Einrichtung.md`). `beispiele/` is now `examples/`.
 - Code in English: file names, identifiers and comments of the tool, the DLL, the self-test applications
-  and the git hook. The texts in the window are unchanged.
+  and the git hook, including the output of the self-test.
+- **Window in German or English:** the box at the top right, effective at the next start; German stays the
+  default. Report and free texts of the test log follow the language, keys and status do not
+  ([Specification §6.9](docs/Specification.md#69-language)). The buttons of the dialogs (Yes, No) follow it too.
 - **Interface S 2.0:** English names for headers, classes, calls and flags (`sichttest_control_qt.hpp`,
   `sichttest::Control::load`, `STS_ASKS_FIRST`, define `SICHTTEST_AVAILABLE`); the calls are those of S 1.1. The
   DLL is `SichttestControl2.dll` and gives its reasons in English. Applications change when they raise their pin
@@ -43,7 +46,7 @@ own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-th
   `install_hooks.ps1` again after changing the version; it replaces the hooks of the earlier one.
 - The DLL reads `SICHTTEST_CHANNEL`, and still `SICHTTEST_KANAL`. The settings of the window have English
   names and are taken over once. The self-test applications are `ControlProbe` and `ControlProbeQt`.
-- Build: CMakeCraft v0.20.0 (MSVC compiles in parallel with `/MP8` and with `/bigobj`; the configuration `Testing` is optimized with asserts and debug info). `CMakeLists.txt` now calls `project(SichtTest_Helper LANGUAGES NONE)`, required since v0.13.0. `CMakePresets.json` is at the state of v0.20.0: the Visual Studio presets name the generator `Visual Studio 18 2026` and need CMake 4.2 or newer. `CMakeCraftBootstrap.cmake` is the template from v0.20.0: if fetching fails, the message from git is shown.
+- Build: CMakeCraft v0.21.0 (builds the German texts into the tester; MSVC compiles in parallel with `/MP8` and with `/bigobj`; the configuration `Testing` is optimized with asserts and debug info). `CMakeLists.txt` now calls `project(SichtTest_Helper LANGUAGES NONE)`, required since v0.13.0. `CMakePresets.json` is at the state of v0.20.0: the Visual Studio presets name the generator `Visual Studio 18 2026` and need CMake 4.2 or newer. `CMakeCraftBootstrap.cmake` is the template from v0.20.0: if fetching fails, the message from git is shown.
 
 ## v0.4.0 — 2026-10-11 · S 1.1 · P 1.1
 

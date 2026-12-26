@@ -15,7 +15,10 @@ eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei
   [Veröffentlichen](docs/Releasing.de.md) (ersetzt `docs/GitHub_Einrichtung.md`). `beispiele/`
   heißt jetzt `examples/`.
 - Code auf Englisch: Dateinamen, Bezeichner und Kommentare des Werkzeugs, der DLL, der Anwendungen für den
-  Selbsttest und des git-Hooks. Die Texte im Fenster sind unverändert.
+  Selbsttest und des git-Hooks, auch die Ausgabe des Selbsttests.
+- **Fenster auf Deutsch oder Englisch:** Auswahl oben rechts, wirksam beim nächsten Start; Vorgabe bleibt
+  Deutsch. Report und freie Texte im Testlog folgen der Sprache, Schlüssel und Status nicht
+  ([Spezifikation §6.9](docs/Specification.de.md#69-sprache)). Auch die Knöpfe der Dialoge (Ja, Nein) folgen ihr.
 - **Schnittstelle S 2.0:** englische Namen für Header, Klassen, Aufrufe und Schalter (`sichttest_control_qt.hpp`,
   `sichttest::Control::load`, `STS_ASKS_FIRST`, Define `SICHTTEST_AVAILABLE`); die Aufrufe sind die von S 1.1. Die
   DLL heißt `SichttestControl2.dll` und nennt ihre Gründe auf Englisch. Anwendungen stellen um, wenn sie ihren Pin
@@ -47,7 +50,7 @@ eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei
 - Die DLL liest `SICHTTEST_CHANNEL` und weiterhin `SICHTTEST_KANAL`. Die Einstellungen des Fensters haben
   englische Namen und werden einmal übernommen. Die Anwendungen für den Selbsttest heißen `ControlProbe` und
   `ControlProbeQt`.
-- Build: CMakeCraft v0.20.0 (MSVC kompiliert parallel mit `/MP8` und mit `/bigobj`; die Konfiguration `Testing` ist optimiert, mit Asserts und Debug-Info). `CMakeLists.txt` ruft jetzt `project(SichtTest_Helper LANGUAGES NONE)` auf, Pflicht seit v0.13.0. `CMakePresets.json` ist auf dem Stand von v0.20.0: Die Visual-Studio-Presets nennen den Generator `Visual Studio 18 2026` und brauchen CMake ab 4.2. `CMakeCraftBootstrap.cmake` ist die Vorlage aus v0.20.0: Scheitert das Holen, steht die Meldung von git dabei.
+- Build: CMakeCraft v0.21.0 (baut die deutschen Texte in den Tester ein; MSVC kompiliert parallel mit `/MP8` und mit `/bigobj`; die Konfiguration `Testing` ist optimiert, mit Asserts und Debug-Info). `CMakeLists.txt` ruft jetzt `project(SichtTest_Helper LANGUAGES NONE)` auf, Pflicht seit v0.13.0. `CMakePresets.json` ist auf dem Stand von v0.20.0: Die Visual-Studio-Presets nennen den Generator `Visual Studio 18 2026` und brauchen CMake ab 4.2. `CMakeCraftBootstrap.cmake` ist die Vorlage aus v0.20.0: Scheitert das Holen, steht die Meldung von git dabei.
 
 ## v0.4.0 — 2026-10-11 · S 1.1 · P 1.1
 

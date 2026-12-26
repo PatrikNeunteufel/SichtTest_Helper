@@ -1,5 +1,6 @@
 #include "Results.hpp"
 
+#include "Language.hpp"
 #include "Protocol.hpp"
 
 #include <QDir>
@@ -105,7 +106,7 @@ namespace sichttest::result
             db.setDatabaseName(path);
             if (!db.open())
             {
-                if (error) *error = QStringLiteral("Ergebnis-DB lässt sich nicht öffnen (%1): %2")
+                if (error) *error = Texts::tr("The result DB cannot be opened (%1): %2")
                                           .arg(QDir::toNativeSeparators(path), db.lastError().text());
                 return {};
             }

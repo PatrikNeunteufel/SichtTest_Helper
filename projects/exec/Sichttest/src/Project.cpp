@@ -1,6 +1,7 @@
 #include "Project.hpp"
 
 #include "Keys.hpp"
+#include "Language.hpp"
 #include "Protocol.hpp"
 
 #include <QDir>
@@ -38,14 +39,14 @@ namespace sichttest
         if (root.isEmpty())
         {
             if (error)
-                *error = QStringLiteral("Die Projektdatei %1 liegt nicht in einem Ordner %2.")
+                *error = Texts::tr("The project file %1 is not in a folder %2.")
                               .arg(QDir::toNativeSeparators(path), kFolderName);
             return {};
         }
         QFile f(path);
         if (!f.open(QIODevice::ReadOnly))
         {
-            if (error) *error = QStringLiteral("Projektdatei nicht lesbar: %1").arg(path);
+            if (error) *error = Texts::tr("Project file not readable: %1").arg(path);
             return {};
         }
         QJsonParseError pe;

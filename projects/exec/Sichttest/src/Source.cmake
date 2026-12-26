@@ -22,6 +22,7 @@ set(_local_sources
     "${CMAKE_CURRENT_LIST_DIR}/Project.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/Protocol.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/AppControl.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Language.cpp"
 )
 
 set(_local_headers
@@ -33,12 +34,18 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/Project.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Protocol.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/AppControl.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/Language.hpp"
 )
 
 # Only the header of the DLL (versions of S and P): the tester never loads the DLL.
 set(_local_includes
     "${CMAKE_CURRENT_LIST_DIR}"
     "${CMAKE_SOURCE_DIR}/projects/libs/SichttestControl/include"
+)
+
+# English is the language of the source; each .ts becomes part of the program (resource :/i18n).
+set(_local_translations
+    "${CMAKE_CURRENT_LIST_DIR}/../translations/sichttest_de.ts"
 )
 
 set(_local_templates
@@ -60,6 +67,7 @@ list(APPEND ${TARGET_NAME}_TEMPLATES ${_local_templates})
 list(APPEND ${TARGET_NAME}_INLINES   ${_local_inlines})
 list(APPEND ${TARGET_NAME}_IMPL      ${_local_impl})
 list(APPEND ${TARGET_NAME}_INCLUDES  ${_local_includes})
+list(APPEND ${TARGET_NAME}_TRANSLATIONS ${_local_translations})
 
 # ==============================================================================
 # Cleanup local variables
@@ -71,3 +79,4 @@ unset(_local_templates)
 unset(_local_inlines)
 unset(_local_impl)
 unset(_local_includes)
+unset(_local_translations)

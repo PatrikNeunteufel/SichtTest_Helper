@@ -651,6 +651,22 @@ Muster und schreibt `git[i]`; fehlt `git[i]`, schreibt er für `manual[i]` nicht
 - Am Schritt steht eine Zeile mit den jüngsten zwei Einträgen, alle im Tooltip; der Report nennt je
   Schritt alle, den jüngsten zuerst (Abschnitt **Historie**). Die Ergebnis-DB spiegelt `history`.
 
+### 6.9 Sprache
+
+Das Fenster gibt es auf Deutsch und Englisch. **Vorgabe ist Deutsch**; die Auswahl oben rechts stellt um,
+wirksam beim nächsten Start des Testers (Einstellung `language`: `de` oder `en`).
+
+- Die Sprache umfasst das Fenster, den Report und die freien Texte im Testlog: Meldungen des Testers
+  zu einer Aktion, den Titel einer erzeugten Vorbereitung, den Abschnitt verwaister Urteile, die
+  Bemerkung übersprungener Schritte.
+- **Schlüssel, Ergebnisse und Status folgen ihr nie.** Ein Lauf lässt sich deshalb in der anderen
+  Sprache fortsetzen; was schon geschrieben ist, bleibt, wie es geschrieben wurde.
+- Texte einer Liste erscheinen, wie sie in der Liste stehen. Texte der Anwendung (`text`, Zustand,
+  Grund) kommen von der Anwendung; die DLL nennt ihre eigenen Gründe auf Englisch.
+- Englisch ist die Sprache des Quelltexts. Die deutschen Texte stehen in
+  `projects/exec/Sichttest/translations/sichttest_de.ts` und kommen mit ins Programm; fehlen sie darin,
+  bleibt das Fenster englisch, und der Selbsttest scheitert.
+
 ## 7. Die Projektdatei
 
 **Eine Datei je Anwendung, im Repo der Anwendung, versioniert:**

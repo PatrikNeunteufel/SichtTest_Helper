@@ -1,5 +1,6 @@
 #include "Indicator.hpp"
 
+#include "Language.hpp"
 #include "Protocol.hpp"
 
 #include <QDate>
@@ -64,17 +65,17 @@ namespace sichttest::indicator
     {
         if (!weighting.active || isOrphaned(stepAt)) return {};
         // A preparation is no test case and never gets into the result DB.
-        if (isPreparation(stepAt)) return { 0.0, QStringLiteral("Vorbereitung, kein Testfall.") };
+        if (isPreparation(stepAt)) return { 0.0, Texts::tr("Preparation, not a test case.") };
 
         const QString id = stepAt.value(QStringLiteral("id")).toString();
         const QJsonObject retest = weighting.manual.value(QStringLiteral("retest_steps")).toObject();
         if (retest.contains(id))
-            return { 1.0, QStringLiteral("Nachtest angewiesen: %1").arg(retest.value(id).toString()) };
+            return { 1.0, Texts::tr("retest ordered: %1").arg(retest.value(id).toString()) };
         const auto it = latest.constFind(id);
         if (it == latest.constEnd())
-            return { 1.0, QStringLiteral("noch nie verifiziert (kein Pass oder Fail in der Ergebnis-DB).") };
+            return { 1.0, Texts::tr("never verified (no Pass or Fail in the result DB).") };
         if (it->result == QLatin1String("fail"))
-            return { 1.0, QStringLiteral("letzter Test FAIL (%1) — Fix nachtesten.").arg(it->when().left(10)) };
+            return { 1.0, Texts::tr("last test FAIL (%1) — retest the fix.").arg(it->when().left(10)) };
 
         // Last pass: urgent only if an area of the step has changed since — the highest such
         // weight counts.
@@ -104,7 +105,7 @@ namespace sichttest::indicator
             if (newer && w > d.u)
             {
                 d.u = w;
-                d.why = QStringLiteral("Änderung »%1« vom %2 (Gewicht %3) nach letztem Pass (%4): %5")
+                d.why = Texts::tr("change “%1” of %2 (weight %3) after the last Pass (%4): %5")
                               .arg(av.toString(), changed).arg(w)
                               .arg(it->when().left(10), a.value(QStringLiteral("note")).toString());
             }
@@ -123,13 +124,13 @@ namespace sichttest::indicator
             if (w > d.u)
             {
                 d.u = w;
-                d.why = QStringLiteral("Code-Änderung (git) »%1« vom %2 (Commit %3, z. B. %4) nach dem Build des letzten Pass.")
+                d.why = Texts::tr("code change (git) “%1” of %2 (commit %3, e.g. %4) after the build of the last Pass.")
                               .arg(av.toString(), changed.left(16), ga.value(QStringLiteral("commit")).toString(),
                                    ga.value(QStringLiteral("file")).toString());
             }
         }
         if (d.u <= 0.0)
-            d.why = QStringLiteral("letzter Test Pass (%1), keine neuere Änderung an den Areas dieses Schritts.")
+            d.why = Texts::tr("last test Pass (%1), no newer change to the areas of this step.")
                           .arg(it->when().left(10));
         return d;
     }

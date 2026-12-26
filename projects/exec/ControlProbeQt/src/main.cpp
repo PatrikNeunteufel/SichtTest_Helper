@@ -33,20 +33,20 @@ int main(int argc, char** argv)
     const QStringList args = QCoreApplication::arguments();
     if (args.size() < 2)
     {
-        std::fputs("Aufruf: ControlProbeQt <dll>\n", stderr);
+        std::fputs("Usage: ControlProbeQt <dll>\n", stderr);
         return 101;
     }
 
     QString reason;
     check(!sichttest::Control::load("ControlProbeQt", "1.2.3", &reason, QStringLiteral("C:/gibt/es/nicht.dll"))
            && !reason.isEmpty(),
-           "Qt-Kopf: eine fehlende DLL liefert leer, mit Klartext");
+           "Qt header: a missing DLL gives nothing, with a plain message");
 
     const std::unique_ptr<sichttest::Control> control
         = sichttest::Control::load("ControlProbeQt", "1.2.3", &reason, args.at(1));
-    check(control != nullptr, "Qt-Kopf: DLL geladen, Sitzung angelegt");
+    check(control != nullptr, "Qt header: DLL loaded, session created");
     check(control && control->version().sMajor == STS_S_MAJOR && !control->version().product.empty(),
-           "Qt-Kopf: version() nennt S und Produkt der geladenen DLL");
+           "Qt header: version() names S and product of the loaded DLL");
     if (!control)
     {
         std::printf("info %s\n", qUtf8Printable(reason));
@@ -54,16 +54,16 @@ int main(int argc, char** argv)
     }
 
     bool finished = false;
-    bool good = control->registerAction("echo", "Schickt die Argumente zurück", "beliebig",
+    bool good = control->registerAction("echo", "Sends the arguments back", "any",
         [](const QJsonObject& arg) {
             return sichttest::ok(QString::fromUtf8(QJsonDocument(arg).toJson(QJsonDocument::Compact)));
         });
-    good = good && control->registerAction("faden", "Sagt, ob die Aktion im GUI-Thread läuft", "",
+    good = good && control->registerAction("faden", "Says whether the action runs in the GUI thread", "",
         [](const QJsonObject&) -> sichttest::Result {
             return QThread::currentThread() == QCoreApplication::instance()->thread()
                  ? sichttest::ok("gui") : sichttest::error("nicht im GUI-Thread");
         });
-    good = good && control->registerAction("wirft", "Wirft eine Ausnahme", "",
+    good = good && control->registerAction("wirft", "Throws an exception", "",
         [](const QJsonObject&) -> sichttest::Result { throw std::runtime_error("absichtlich"); });
     good = good && control->registerAction("ende", "Beendet ControlProbe", "",
         [&finished](const QJsonObject&) {
@@ -72,12 +72,12 @@ int main(int argc, char** argv)
             return sichttest::ok();
         },
         STS_ENDS_APPLICATION);
-    check(good, "Qt-Kopf: vier Aktionen als Lambdas angemeldet");
+    check(good, "Qt header: four actions registered as lambdas");
 
     control->connect();
     QTimer::singleShot(30000, &app, &QCoreApplication::quit);
     QCoreApplication::exec();
-    check(finished, "Qt-Kopf: der Tester hat die Aktion ende gerufen");
+    check(finished, "Qt header: the tester has called the action ende");
     if (!finished) std::printf("info %s\n", qUtf8Printable(control->lastError()));
     std::fflush(stdout);
     return g_failures;

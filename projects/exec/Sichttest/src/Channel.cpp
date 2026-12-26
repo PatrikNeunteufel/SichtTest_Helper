@@ -1,5 +1,7 @@
 #include "Channel.hpp"
 
+#include "Language.hpp"
+
 #include <QLocalSocket>
 #include <QtEndian>
 
@@ -43,7 +45,7 @@ namespace sichttest
         if (!m_mutex || GetLastError() == ERROR_ALREADY_EXISTS)
         {
             shutdown();
-            m_error = QStringLiteral("ein anderer Tester lauscht schon");
+            m_error = Texts::tr("another tester is already listening");
             return false;
         }
 #endif

@@ -13,8 +13,8 @@
 > Templates: [templates/](../templates/). What each version added: [CHANGELOG.md](../CHANGELOG.md).
 >
 > All names are English. The earlier German form of the protocol is still spoken (§4.1), that of
-> lists, project file and test log still read (§7.2). The texts in the window are German; they are
-> quoted as they are.
+> lists, project file and test log still read (§7.2). The window is in German or English (§6.9);
+> this text quotes the English texts.
 
 ## 1. Principles
 
@@ -167,9 +167,9 @@ interface, and a new list folder needs no recompilation.
 
 | Flag | Meaning | What the tester does |
 |---|---|---|
-| `STS_ASKS_FIRST` | changes state that can be lost (closes tabs, discards unsaved work) but does **not ask itself** | asks before, once per preparation — also when resuming. The question carries the checkbox “In dieser Sitzung nicht mehr fragen” (don't ask again in this session): checked and answered yes, the tester asks no more until it is closed; this applies to all applications and lists |
+| `STS_ASKS_FIRST` | changes state that can be lost (closes tabs, discards unsaved work) but does **not ask itself** | asks before, once per preparation — also when resuming. The question carries the checkbox “Do not ask again in this session”: checked and answered yes, the tester asks no more until it is closed; this applies to all applications and lists |
 | `STS_FIRST_RUN_ONLY` | tears down instead of setting up; belongs only at the start of a new run | skips the action when a run is **resumed** (§6.4) |
-| `STS_WAITS_FOR_HUMAN` | the action asks **in the application** (dialogs); its duration depends on the human | no time limit; shows “wartet auf die Anwendung” (waiting for the application) with **Abbrechen** (cancel): the tester stops waiting, a late answer is discarded |
+| `STS_WAITS_FOR_HUMAN` | the action asks **in the application** (dialogs); its duration depends on the human | no time limit; shows “waiting for the application” with **Cancel**: the tester stops waiting, a late answer is discarded |
 | `STS_ENDS_APPLICATION` | after the answer the application exits or restarts | does not treat the end of the connection as an error, shows “Anwendung startet neu” (application restarting) and waits for the new connection |
 
 An action carries `STS_ASKS_FIRST` **or** `STS_WAITS_FOR_HUMAN`, never both — the question is
@@ -241,12 +241,11 @@ version (new calls).
   again, and the run continues at the same step, without the tester having to know anything about
   the restart.
 - **Ending:** if the application says goodbye in order (`goodbye`) and it started the tester
-  (`--control`), the tester shows below the status line “Die Anwendung … wurde beendet” (the
-  application … has exited) with the button **Tester beenden** (close tester). It does not close by
-  itself and does not ask modally; if the application connects again, the notice disappears. No
-  notice after a lost connection, after an action with `STS_ENDS_APPLICATION`, and for a tester
-  started by hand. If the human closes the tester, the application keeps running; it learns of it
-  through `sts_on_end`.
+  (`--control`), the tester shows below the status line “The application … has ended” with the
+  button **Quit tester**. It does not close by itself and does not ask modally; if the application
+  connects again, the notice disappears. No notice after a lost connection, after an action with
+  `STS_ENDS_APPLICATION`, and for a tester started by hand. If the human closes the tester, the
+  application keeps running; it learns of it through `sts_on_end`.
 - Several applications can be connected at the same time; a list names its application (§6), and
   the tester chooses the connection by the name from `sts_config.application`.
 
@@ -397,12 +396,12 @@ The list stays readable as a plain checklist. An action is a **code span startin
 - Form: `` `action: <name> [value] [key=value …]` ``; values with spaces in `"…"`. A single value
   without a key arrives as argument `value`.
 - **Preparation:** an item whose title starts with the word **Prepare**. It gets no verdict,
-  but **▶ Ausführen** (run) and **Weiter →** (next); its actions run in order. Placed before the
+  but **▶ Run** and **Next →**; its actions run in order. Placed before the
   first section, it applies to the whole list.
 - **Per step:** the actions of an ordinary item do **not** run by themselves, but on the button
-  **▶ Herstellen** (establish) — the human decides whether to do the manual step themselves (often
+  **▶ Set up** — the human decides whether to do the manual step themselves (often
   the manual step is exactly what is being tested).
-- **Reload:** every item additionally shows **↺ Vorbereitung**, which repeats the preparation of
+- **Reload:** every item additionally shows **↺ Preparation**, which repeats the preparation of
   its section (“if you changed something, simply reload the template”).
 - The tool removes the `action:` snippets from the displayed text; in any other Markdown viewer
   they appear as inconspicuous code at the end of the item.
@@ -446,17 +445,16 @@ actions are recorded at the root under `teardown_actions`, in the same form as `
 step. (In a list `actions` are the actions of the step; in the test log those are `step_actions`,
 and `actions` are the triggered ones.)
 
-**`when` and the states of the application** (§3): a teardown action can name with
-`"when": "<state>"` what it is for — `{ "action": "testdb_teardown", "when": "test_db" }`, in the
-`mapping` as `"test_db.end": "testdb_teardown when=test_db"`. It belongs to the offer only as
-long as the application has not reported this state as torn down; without `when`, or if the
-application never reports the state, the rule above applies. If a state is standing for which the
-open list has a teardown, the tester shows it as a line below the status line — “In MyApp 1.2.0
-steht noch: test_db (mytest)” (still standing) with the button **Nachbereitung ausführen** (run
-teardown) — right after connecting and without a dialog; on closing it then offers the teardown
-in any case. If a run already carries a verdict, still has open steps, and the application reports
-the state as torn down, the same line warns. The test log carries at the root
-`states { name: { standing, text } }`: what the application reported last.
+**`when` and the states of the application** (§3): a teardown action can name with `"when":
+"<state>"` what it is for — `{ "action": "testdb_teardown", "when": "test_db" }`, in the `mapping`
+as `"test_db.end": "testdb_teardown when=test_db"`. It belongs to the offer only as long as the
+application has not reported this state as torn down; without `when`, or if the application never
+reports the state, the rule above applies. If a state is standing for which the open list has a
+teardown, the tester shows it as a line below the status line — “Still standing in MyApp 1.2.0:
+test_db (mytest)” with the button **Run teardown** — right after connecting and without a dialog; on
+closing it then offers the teardown in any case. If a run already carries a verdict, still has open
+steps, and the application reports the state as torn down, the same line warns. The test log carries
+at the root `states { name: { standing, text } }`: what the application reported last.
 
 **`{resumed}`**: if this value stands in the arguments of any action — in Markdown
 `action: x run={resumed}`, in `preparation`, `actions` or `teardown` — the tester
@@ -510,10 +508,10 @@ One rule for all cases: **the run never stops, the manual step appears as text.*
 | Case | What the tester does |
 |---|---|
 | no application connected | ▶ buttons are grey; the text of the item is there as in any list |
-| action not in the list from `hello` | already when loading the list: notice “3 Aktionen kennt MyApp 1.2.0 nicht” (MyApp does not know 3 actions) with the names; at the item: “von Hand:” (by hand) + text |
-| answer `unknown` / `invalid` / `error` | the application's message in red at the item, below it “von Hand:” + text |
-| no answer within the time limit | like an error, text “keine Antwort nach 10 s” (no answer after 10 s) |
-| the tester started the application (`start`, §7), but no `hello` arrives within the limit | its own message: “gestartet, aber nicht verbunden — läuft die Anwendung schon ohne `--testing`?” (started but not connected — is the application already running without `--testing`?); typical for an application that allows only one instance per executable |
+| action not in the list from `hello` | already when loading the list: notice “MyApp 1.2.0 does not know 3 actions of the list” with the names; at the item: “by hand:” + text |
+| answer `unknown` / `invalid` / `error` | the application's message in red at the item, below it “by hand:” + text |
+| no answer within the time limit | like an error, text “no reply after 10 s” |
+| the tester started the application (`start`, §7), but no `hello` arrives within the limit | its own message: “started but not connected — is the application already running without `--testing`?”; typical for an application that allows only one instance per executable |
 | action with `asks_first` (closes tabs, discards unsaved work) | the tester asks once per preparation what is about to happen |
 
 Every triggered action is recorded with name, status and text in the test log of the step
@@ -560,7 +558,7 @@ with `rated`.
 **Orphaned verdicts:** texts, links, `areas` and the set of steps come from the current list when
 resuming. If the test log carries a verdict, a remark or images for a step the list no longer
 contains, it stays in `steps[]` with `"orphaned": true`, appears at the end under
-“Nicht mehr in der Liste” (no longer in the list), can be viewed but not rated, and counts neither
+“No longer in the list”, can be viewed but not rated, and counts neither
 in the totals nor in the indicator.
 
 **Rules for the test log:** one report per run, `<run>.report.md`, on every write; the generated
@@ -596,13 +594,13 @@ verdicts are. A run is looked up by name, case-insensitive.
 - If an older tester continues a run that is already in `test-results.sqlite`, the row follows with
   the next write by this tool.
 - A database error stops nothing; it is shown once in the window.
-- **Ältere Testlogs einlesen** (import older test logs) mirrors every `*.testlog.json` of the
+- **Read older test logs** mirrors every `*.testlog.json` of the
   storage whose name the database does not know — across all lists of the storage, **only on this
   click**, never when a list is opened, and without changing any test log. A file that cannot be
   read as a test log is skipped and counted.
 - An older run opens from the statistics **read only**: nothing is written, neither test log nor
-  database. **Diesen Lauf fortsetzen** (continue) makes a run with open steps editable, **Diesen
-  Lauf bearbeiten** (edit) a completed one; the header then calls it “wieder geöffnet” (reopened).
+  database. **Resume this run** makes a run with open steps editable, **Edit this run** a completed
+  one; the header then calls it “reopened”.
 
 ### 6.7 Retest indicator
 
@@ -623,8 +621,8 @@ raises to `auto_weight` (default 0.5), never lowers.
   `rated_at` counts at the start of its run.
 - “The last result” of a step is the one with the most recent verdict, across all lists of the
   storage (by step identifier), not the one from the run started last.
-- **↷ Unkritische überspringen** (skip non-critical) sets open steps below 0.3 to `skip` after a
-  question, with the remark “Auto-Skip (Nachtest-Indikator …): …” and the marker
+- **↷ Skip uncritical** sets open steps below 0.3 to `skip` after a
+  question, with the remark “Auto-Skip (retest indicator …): …” and the marker
   `"auto_skip": true`; the same button takes exactly these back without touching steps skipped by
   hand.
 - In the window: 🔴 and 🟡 only at open steps; the reason in one line at the step; in the list
@@ -648,7 +646,7 @@ exits with 0.
 
 `history[]` per step: `{ archived, result, remark, screenshots, rated, build }`.
 
-- **🗄 Archivieren** (archive) takes the finding as it stands in the field, clears remark and
+- **🗄 Archive** takes the finding as it stands in the field, clears remark and
   images and leaves the verdict; without remark and image there is nothing to archive.
 - **By itself** when the text of a step that is not open changes (compared without surrounding
   whitespace) — on re-rating, on saving the remark (also when moving to another step) and before a
@@ -660,8 +658,24 @@ exits with 0.
   again, archive nothing.
 - The next image gets a number above the highest the step ever carried, archive included.
 - At the step a line shows the two most recent entries, all of them in the tooltip; the report
-  lists all per step, most recent first (section **Historie**). The result database mirrors
+  lists all per step, most recent first (section **History**). The result database mirrors
   `history`.
+
+### 6.9 Language
+
+The window is in German or English. **German is the default**; the box at the top right changes it,
+effective at the next start of the tester (setting `language`: `de` or `en`).
+
+- The language covers the window, the report and the free texts in the test log: messages of the
+  tester at an action, the title of a generated preparation, the section of orphaned verdicts, the
+  remark of skipped steps.
+- **Keys, results and status never follow it.** A run can therefore be resumed in the other
+  language; what is already written stays as it was written.
+- Texts of a list are shown as the list has them. Texts of the application (`text`, state,
+  reason) come from the application; the DLL gives its own reasons in English.
+- English is the language of the source. The German texts are in
+  `projects/exec/Sichttest/translations/sichttest_de.ts` and become part of the program; if they
+  are missing in it, the window stays English and the self-test fails.
 
 ## 7. The project file
 
@@ -730,8 +744,7 @@ The smallest useful file names only the application, its start and its lists:
   also lie in a folder `.sichttest`; its name is free (on the command line it must end in
   `.project.json`, by which the tester recognises it). The root is the folder above `.sichttest`, as
   for the file found by searching. If it lies elsewhere, the tester does not load it, opens no list
-  and reports: “Die Projektdatei <path> liegt nicht in einem Ordner .sichttest.” (the project file
-  does not lie in a folder .sichttest)
+  and reports: “The project file <path> is not in a folder .sichttest.”
 - A project file that cannot be loaded (wrong place, not readable, not JSON) is reported and not
   bypassed: the tester then does not show the lists of the folder either.
 

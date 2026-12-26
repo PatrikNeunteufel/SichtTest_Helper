@@ -22,6 +22,9 @@ Handgriff als Text stehen — das Urteil fällt immer der Mensch.
   [docs/Specification.de.md](docs/Specification.de.md) (maßgeblich ist die englische Fassung)
 - **Was je Version dazukam:** [CHANGELOG.de.md](CHANGELOG.de.md)
 
+Das Fenster gibt es auf Deutsch und Englisch; Vorgabe ist Deutsch, die Wahl steht oben rechts im Fenster
+([Spezifikation §6.9](docs/Specification.de.md#69-sprache)).
+
 **Gebaut wird mit [CMakeCraft](https://github.com/PatrikNeunteufel/CMakeCraft):**
 Das Build-System liegt nicht im Repo, es wird beim Configure in der Version aus
 `cmakecraft.pin` geholt. Was gebaut und geschnürt wird, steht allein in
@@ -53,7 +56,9 @@ SichtTest_Helper/
 │   ├── Results.hpp/.cpp        die Ergebnis-DB einer Ablage
 │   ├── Indicator.hpp/.cpp      der Nachtest-Indikator
 │   ├── AppControl.hpp/.cpp     Anwendungen annehmen, Aktionen aufrufen
+│   ├── Language.hpp/.cpp       die Sprache des Fensters
 │   └── Channel.hpp/.cpp        die Pipe, auf der das Werkzeug lauscht
+├── projects/exec/Sichttest/translations/   die deutschen Texte (sichttest_de.ts)
 ├── projects/libs/SichttestControl/   die DLL für die geprüfte Anwendung (ohne Qt)
 │   ├── include/                die drei Köpfe: C, C++, Qt
 │   └── src/                    Kanal, Protokoll, Schnittstelle
@@ -274,7 +279,7 @@ beim Schließen — dort auch dann, wenn noch nichts bewertet, aber schon eine A
 Vorbereitung gelaufen ist.
 
 **Zustände der Anwendung.** Eine Anwendung kann melden, was sie hergestellt hat und was
-davon noch steht (`meldeZustand("test_db", true, "meinetestdb")` in den Headern). Eine Aktion
+davon noch steht (`reportState("test_db", true, "meinetestdb")` in den Headern). Eine Aktion
 der Nachbereitung nennt mit `"when": "test_db"` — in `mapping` als
 `"test_db.end": "testdb_abbauen when=test_db"` —, wofür sie da ist. Steht so ein Zustand,
 zeigt das Werkzeug es gleich nach dem Verbinden als Zeile mit dem Knopf **Nachbereitung

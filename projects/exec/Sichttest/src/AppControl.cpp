@@ -1,5 +1,6 @@
 #include "AppControl.hpp"
 
+#include "Language.hpp"
 #include "ProtocolP1.hpp"
 
 #include <sichttest_control.h>
@@ -190,10 +191,9 @@ namespace sichttest
         if (p < qMax(appMin, m_pMin))
         {
             const QString reason = appMin > m_pMax
-                ? QStringLiteral("Die Anwendung spricht Protokoll P %1, der Tester höchstens P %2 — bitte den "
-                                 "Tester erneuern.").arg(appMin).arg(m_pMax)
-                : QStringLiteral("Die Anwendung spricht höchstens Protokoll P %1, der Tester mindestens P %2 — "
-                                 "bitte den Pin der Anwendung (sichttest.pin) heben.").arg(appMax).arg(m_pMin);
+                ? Texts::tr("The application speaks protocol P %1, the tester at most P %2 — please update the tester.").arg(appMin).arg(m_pMax)
+                : Texts::tr("The application speaks at most protocol P %1, the tester at least P %2 — please raise the "
+                            "pin of the application (sichttest.pin).").arg(appMax).arg(m_pMin);
             m_rejection = QStringLiteral("%1 %2: %3").arg(name, version, reason);
             // No version in common, so the names of both: the DLL finds those it knows.
             QJsonObject rejection = message("rejected");
@@ -230,7 +230,7 @@ namespace sichttest
         m_order.removeAll(s);
         delete v.deadline;
         for (const Request& a : std::as_const(v.queue))
-            if (a.done) a.done(QStringLiteral("disconnected"), QStringLiteral("Verbindung zur Anwendung beendet"));
+            if (a.done) a.done(QStringLiteral("disconnected"), Texts::tr("connection to the application ended"));
         if (v.greeted && onEnd) onEnd(v.app.name, v.saidGoodbye);
         changed();
     }
@@ -241,7 +241,7 @@ namespace sichttest
         QLocalSocket* s = findConnection(applicationName);
         if (!s)
         {
-            if (done) done(QStringLiteral("disconnected"), QStringLiteral("keine Anwendung verbunden"));
+            if (done) done(QStringLiteral("disconnected"), Texts::tr("no application connected"));
             return;
         }
 #ifdef Q_OS_WIN
@@ -280,8 +280,8 @@ namespace sichttest
                 if (v == m_connections.end() || !v->running || v->queue.isEmpty()) return;
                 const int ms = v->queue.first().timeoutMs;
                 finish(s, QStringLiteral("timeout"),
-                       ms % 1000 == 0 ? QStringLiteral("keine Antwort nach %1 s").arg(ms / 1000)
-                                      : QStringLiteral("keine Antwort nach %1 ms").arg(ms));
+                       ms % 1000 == 0 ? Texts::tr("no reply after %1 s").arg(ms / 1000)
+                                      : Texts::tr("no reply after %1 ms").arg(ms));
             });
         }
         it->deadline->start(deadline);
@@ -301,18 +301,18 @@ namespace sichttest
 
     QString AppControl::stateText() const
     {
-        if (!m_channel.isListening()) return QStringLiteral("Steuerung aus: %1").arg(m_channel.error());
+        if (!m_channel.isListening()) return Texts::tr("Control off: %1").arg(m_channel.error());
         QStringList parts;
         for (QLocalSocket* s : m_order)
         {
             const Connection& v = m_connections[s];
             if (v.greeted)
-                parts << QStringLiteral("%1 %2 verbunden (%3 Aktionen)")
+                parts << Texts::tr("%1 %2 connected (%3 actions)")
                              .arg(v.app.name, v.app.version).arg(v.app.actions.size());
         }
-        if (parts.isEmpty()) parts << QStringLiteral("lauscht, keine Anwendung verbunden");
-        if (!m_rejection.isEmpty()) parts << QStringLiteral("abgelehnt — %1").arg(m_rejection);
-        return QStringLiteral("Steuerung: ") + parts.join(QStringLiteral(" · "));
+        if (parts.isEmpty()) parts << Texts::tr("listening, no application connected");
+        if (!m_rejection.isEmpty()) parts << Texts::tr("rejected — %1").arg(m_rejection);
+        return Texts::tr("Control: %1").arg(parts.join(QStringLiteral(" · ")));
     }
 
     // ==========================================================================
@@ -368,8 +368,8 @@ namespace sichttest
         const QString here = QCoreApplication::applicationDirPath();
         QString probeExe, dll;
         probePaths(probeExe, dll);
-        check(QFileInfo::exists(probeExe), QStringLiteral("ControlProbe ist gebaut: %1").arg(probeExe));
-        check(QFileInfo::exists(dll), QStringLiteral("DLL ist gebaut: %1").arg(dll));
+        check(QFileInfo::exists(probeExe), QStringLiteral("ControlProbe is built: %1").arg(probeExe));
+        check(QFileInfo::exists(dll), QStringLiteral("the DLL is built: %1").arg(dll));
         if (!QFileInfo::exists(probeExe) || !QFileInfo::exists(dll)) return error;
 
         // In the build tree: the product version comes as a define from Solution.json, and the template
@@ -384,7 +384,7 @@ namespace sichttest
                 const QString version = QJsonDocument::fromJson(f.readAll()).object()
                     .value(QStringLiteral("solution")).toObject().value(QStringLiteral("version")).toString();
                 check(version == QLatin1String(STS_PRODUCT),
-                       QStringLiteral("STS_PRODUCT (%1) ist die Version aus Solution.json (%2)")
+                       QStringLiteral("STS_PRODUCT (%1) is the version from Solution.json (%2)")
                            .arg(QLatin1String(STS_PRODUCT), version));
             }
             QFile v(d.filePath(QStringLiteral("packaging/VERSION.in")));
@@ -396,7 +396,7 @@ namespace sichttest
                 check(clean.contains(QStringLiteral("s=%1.%2").arg(STS_S_MAJOR).arg(STS_S_MINOR))
                        && clean.contains(QStringLiteral("p=%1").arg(STS_P_MAJOR))
                        && clean.contains(QStringLiteral("produkt=@VERSION@")),
-                       QStringLiteral("packaging/VERSION.in nennt S %1.%2 und P %3 wie der Kopf")
+                       QStringLiteral("packaging/VERSION.in names S %1.%2 and P %3 like the header")
                            .arg(STS_S_MAJOR).arg(STS_S_MINOR).arg(STS_P_MAJOR));
             }
         }
@@ -433,40 +433,40 @@ namespace sichttest
             launch(p, QStringLiteral("local"), channel + QStringLiteral("-niemand"));
             const QString text = waitForEnd(p, 15000);
             check(!text.isEmpty() && p.exitCode() == 0,
-                   QStringLiteral("ControlProbe »local« meldet keine gescheiterte Prüfung (Exit %1)").arg(p.exitCode()));
+                   QStringLiteral("ControlProbe “local” reports no failed check (exit %1)").arg(p.exitCode()));
         }
 
         // 2. With a tester.
         AppControl st;
         QStringList messages;
         st.onMessage = [&](const QString&, const QString& text) { messages << text; };
-        check(st.startListening(channel), QStringLiteral("Tester lauscht auf \\\\.\\pipe\\%1").arg(channel));
+        check(st.startListening(channel), QStringLiteral("the tester listens on \\\\.\\pipe\\%1").arg(channel));
         {
             AppControl second;
             const bool isListening = second.startListening(channel);
             check(!isListening,
-                   QStringLiteral("ein zweiter Tester lauscht nicht auf demselben Kanal (»%1«)").arg(second.error()));
+                   QStringLiteral("a second tester does not listen on the same channel (“%1”)").arg(second.error()));
         }
 
         const QString g = QStringLiteral("ControlProbe");
         QProcess app;
         launch(app, QStringLiteral("application"), channel);
         check(waitUntil([&] { return st.application(g) != nullptr; }, 10000),
-               QStringLiteral("die Anwendung meldet sich mit hello und wird begrüßt"));
+               QStringLiteral("the application reports with hello and is welcomed"));
         if (const AppControl::Application* a = st.application(g))
         {
             check(a->version == QLatin1String("1.2.3") && a->s == QStringLiteral("%1.%2").arg(STS_S_MAJOR).arg(STS_S_MINOR) && a->p == STS_P_MAJOR
                    && a->product == QLatin1String(STS_PRODUCT),
-                   QStringLiteral("hello trägt Version, S, P und Produkt"));
+                   QStringLiteral("hello carries version, S, P and product"));
             check(a->pid == app.processId() && QFileInfo(a->exe) == QFileInfo(probeExe),
-                   QStringLiteral("hello trägt Pid und Pfad der Exe"));
+                   QStringLiteral("hello carries pid and path of the exe"));
             QStringList endFlags;
             for (const QJsonValue& v : a->actions)
                 if (v.toObject().value(QStringLiteral("name")).toString() == QLatin1String("ende"))
                     endFlags = v.toObject().value(QStringLiteral("flags")).toVariant().toStringList();
             check(a->actions.size() == 10 && st.knows(g, QStringLiteral("echo"))
                    && endFlags == QStringList{ QStringLiteral("ends_application") },
-                   QStringLiteral("zehn Aktionen gemeldet, Schalter als Wörter (gezählt %1)").arg(a->actions.size()));
+                   QStringLiteral("ten actions reported, flags as words (counted %1)").arg(a->actions.size()));
         }
         // What the application reported before connecting arrives after the hello.
         auto probeState = [&]() {
@@ -474,8 +474,8 @@ namespace sichttest
             return a ? a->states.value(QStringLiteral("probe")).toObject() : QJsonObject();
         };
         check(waitUntil([&] { return probeState().value(QStringLiteral("standing")).toBool(); }, 3000)
-               && probeState().value(QStringLiteral("text")).toString() == QLatin1String("steht schon"),
-               QStringLiteral("Zustand: ein vor dem Verbinden gemeldeter Zustand kommt nach dem hello an"));
+               && probeState().value(QStringLiteral("text")).toString() == QLatin1String("already standing"),
+               QStringLiteral("state: a state reported before connecting arrives after the hello"));
 
         struct Outcome { QString status; QString text; bool present = false; };
         auto call = [&](const QString& application, const QString& action, const QJsonObject& arguments,
@@ -492,57 +492,57 @@ namespace sichttest
                                { QStringLiteral("zahl"), 3 } };
         Outcome e = call(g, QStringLiteral("echo"), arg, 5000);
         check(e.status == QLatin1String("ok") && toObjectFrom(e.text) == arg,
-               QStringLiteral("Aufruf: Argumente kommen unverändert im Rückruf an (Umlaute, Anführungszeichen)"));
+               QStringLiteral("call: arguments arrive unchanged in the callback (umlauts, quotation marks)"));
 
         const QJsonObject large{ { QStringLiteral("fuell"), QString(300000, QLatin1Char('x')) } };
         e = call(g, QStringLiteral("echo"), large, 5000);
         check(e.status == QLatin1String("ok") && toObjectFrom(e.text) == large,
-               QStringLiteral("Aufruf und Antwort mit 300 kB"));
+               QStringLiteral("call and reply with 300 kB"));
 
         e = call(g, QStringLiteral("gibt_es_nicht"), {}, 5000);
-        check(e.status == QLatin1String("unknown"), QStringLiteral("unbekannte Aktion: Status unknown (»%1«)").arg(e.text));
+        check(e.status == QLatin1String("unknown"), QStringLiteral("unknown action: status unknown (“%1”)").arg(e.text));
         e = call(g, QStringLiteral("scheitert"), {}, 5000);
-        check(e.status == QLatin1String("error") && e.text == QLatin1String("absichtlich gescheitert"),
-               QStringLiteral("gescheiterte Aktion: Status error mit dem Text der Anwendung"));
+        check(e.status == QLatin1String("error") && e.text == QLatin1String("failed on purpose"),
+               QStringLiteral("failed action: status error with the text of the application"));
         e = call(g, QStringLiteral("ungueltig"), {}, 5000);
-        check(e.status == QLatin1String("invalid"), QStringLiteral("unpassende Argumente: Status invalid"));
+        check(e.status == QLatin1String("invalid"), QStringLiteral("unsuitable arguments: status invalid"));
 
         e = call(g, QStringLiteral("pumpt"), {}, 5000);
         check(e.status == QLatin1String("ok") && e.text == QLatin1String("0"),
-               QStringLiteral("Wiedereintritt: sts_pump() im Rückruf führt nichts aus (liefert %1)").arg(e.text));
+               QStringLiteral("re-entry: sts_pump() in the callback does nothing (returns %1)").arg(e.text));
 
         e = call(g, QStringLiteral("schlaeft"), {}, 300);
-        check(e.status == QLatin1String("timeout"), QStringLiteral("Fristablauf: »%1«").arg(e.text));
+        check(e.status == QLatin1String("timeout"), QStringLiteral("time limit passed: “%1”").arg(e.text));
         e = call(g, QStringLiteral("echo"), arg, 5000);
         check(e.status == QLatin1String("ok") && toObjectFrom(e.text) == arg,
-               QStringLiteral("die verspätete Antwort wird verworfen, der nächste Aufruf bekommt seine eigene"));
+               QStringLiteral("the late reply is discarded, the next call gets its own"));
 
         e = call(g, QStringLiteral("meldet"), {}, 5000);
-        check(e.status == QLatin1String("ok") && messages.contains(QStringLiteral("Meldung aus der Aktion")),
-               QStringLiteral("sts_notify() kommt als Meldung im Tester an"));
+        check(e.status == QLatin1String("ok") && messages.contains(QStringLiteral("message from the action")),
+               QStringLiteral("sts_notify() arrives in the tester as a message"));
 
         e = call(g, QStringLiteral("spaet"), {}, 5000);
         check(e.status == QLatin1String("ok")
                && waitUntil([&] { return st.knows(g, QStringLiteral("nachgemeldet")); }, 2000),
-               QStringLiteral("eine nach dem Verbinden angemeldete Aktion wird nachgemeldet"));
+               QStringLiteral("an action registered after connecting is reported later"));
         e = call(g, QStringLiteral("nachgemeldet"), arg, 5000);
         check(e.status == QLatin1String("ok") && toObjectFrom(e.text) == arg,
-               QStringLiteral("die nachgemeldete Aktion lässt sich aufrufen"));
+               QStringLiteral("the action reported later can be called"));
 
         e = call(g, QStringLiteral("raeumt"), {}, 5000);
         check(e.status == QLatin1String("ok")
                && waitUntil([&] { return probeState().contains(QStringLiteral("standing"))
                                         && !probeState().value(QStringLiteral("standing")).toBool(); }, 3000)
-               && probeState().value(QStringLiteral("text")).toString() == QStringLiteral("abgeräumt"),
-               QStringLiteral("Zustand: eine Änderung kommt sofort an (steht nicht mehr)"));
+               && probeState().value(QStringLiteral("text")).toString() == QStringLiteral("cleared"),
+               QStringLiteral("state: a change arrives at once (no longer stands)"));
 
         e = call(g, QStringLiteral("ende"), {}, 5000);
         const QString output = waitForEnd(app, 5000);
         check(e.status == QLatin1String("ok") && !output.isEmpty() && app.exitCode() == 0,
-               QStringLiteral("Aktion »ende«: Antwort kommt noch, die Anwendung endet von selbst (Exit %1)")
+               QStringLiteral("action “ende”: the reply still comes, the application ends by itself (exit %1)")
                    .arg(app.exitCode()));
         check(waitUntil([&] { return st.application(g) == nullptr; }, 2000),
-               QStringLiteral("der Tester bemerkt das Ende der Verbindung"));
+               QStringLiteral("the tester notices the end of the connection"));
 
         // If the tester closes, the application is told.
         {
@@ -553,11 +553,11 @@ namespace sichttest
                 brief.startListening(ownChannel);
                 launch(p, QStringLiteral("farewell"), ownChannel);
                 check(waitUntil([&] { return brief.application(g) != nullptr; }, 10000),
-                       QStringLiteral("Abschied: die Anwendung meldet sich über den früheren Namen des Kanals"));
+                       QStringLiteral("farewell: the application reports through the former name of the channel"));
             }   // the tester ends and says goodbye
             const QString text = waitForEnd(p, 10000);
             check(!text.isEmpty() && p.exitCode() == 0,
-                   QStringLiteral("Abschied: die Anwendung erfährt das geordnete Ende des Testers (Exit %1)").arg(p.exitCode()));
+                   QStringLiteral("farewell: the application learns of the orderly end of the tester (exit %1)").arg(p.exitCode()));
         }
 
         // The application ends while unread messages are still in the channel.
@@ -580,8 +580,8 @@ namespace sichttest
             const bool gone = p.state() == QProcess::NotRunning;
             waitUntil([&] { return orderly >= 0; }, 3000);
             check(greeted && gone && lastText == QLatin1String("drei") && orderly == 1,
-                   QStringLiteral("ungelesen im Kanal: Zustände und goodbye kommen noch an, nachdem die Anwendung geendet hat "
-                                  "(letzter »%1«, geordnet %2)").arg(lastText).arg(orderly));
+                   QStringLiteral("unread in the channel: states and goodbye still arrive after the application has "
+                                  "ended (last “%1”, orderly %2)").arg(lastText).arg(orderly));
         }
 
         // 3. The headers for C++ and for Qt: one application each that uses only the header.
@@ -590,41 +590,41 @@ namespace sichttest
             QProcess p;
             launch(p, QStringLiteral("header"), channel);
             check(waitUntil([&] { return st.application(k) != nullptr; }, 10000),
-                   QStringLiteral("Kopf für C++: die Anwendung meldet sich"));
+                   QStringLiteral("header for C++: the application reports"));
             e = call(k, QStringLiteral("echo"), arg, 5000);
             check(e.status == QLatin1String("ok") && toObjectFrom(e.text) == arg,
-                   QStringLiteral("Kopf für C++: ein Lambda als Aktion bekommt die Argumente"));
+                   QStringLiteral("header for C++: a lambda as an action gets the arguments"));
             e = call(k, QStringLiteral("wirft"), {}, 5000);
             check(e.status == QLatin1String("error") && e.text.contains(QLatin1String("absichtlich")),
-                   QStringLiteral("Kopf für C++: eine Ausnahme in der Aktion wird zum Status error (»%1«)").arg(e.text));
+                   QStringLiteral("header for C++: an exception in the action becomes the status error (“%1”)").arg(e.text));
             e = call(k, QStringLiteral("ende"), {}, 5000);
             const QString text = waitForEnd(p, 5000);
             check(e.status == QLatin1String("ok") && !text.isEmpty() && p.exitCode() == 0,
-                   QStringLiteral("Kopf für C++: ControlProbe meldet keine gescheiterte Prüfung (Exit %1)").arg(p.exitCode()));
+                   QStringLiteral("header for C++: ControlProbe reports no failed check (exit %1)").arg(p.exitCode()));
         }
         {
             QString probeQtExe = here;
             probeQtExe.replace(QLatin1String("/exec/Sichttest/"), QLatin1String("/exec/ControlProbeQt/"));
             probeQtExe += QLatin1String("/ControlProbeQt.exe");
-            check(QFileInfo::exists(probeQtExe), QStringLiteral("ControlProbeQt ist gebaut: %1").arg(probeQtExe));
+            check(QFileInfo::exists(probeQtExe), QStringLiteral("ControlProbeQt is built: %1").arg(probeQtExe));
             const QString q = QStringLiteral("ControlProbeQt");
             QProcess p;
             startExeWith(p, probeQtExe, { dll }, channel);
             check(waitUntil([&] { return st.application(q) != nullptr; }, 10000),
-                   QStringLiteral("Kopf für Qt: die Anwendung meldet sich"));
+                   QStringLiteral("header for Qt: the application reports"));
             e = call(q, QStringLiteral("echo"), arg, 5000);
             check(e.status == QLatin1String("ok") && toObjectFrom(e.text) == arg,
-                   QStringLiteral("Kopf für Qt: die Aktion bekommt die Argumente als QJsonObject"));
+                   QStringLiteral("header for Qt: the action gets the arguments as a QJsonObject"));
             e = call(q, QStringLiteral("faden"), {}, 5000);
             check(e.status == QLatin1String("ok") && e.text == QLatin1String("gui"),
-                   QStringLiteral("Kopf für Qt: die Aktion läuft im GUI-Thread (»%1«)").arg(e.text));
+                   QStringLiteral("header for Qt: the action runs in the GUI thread (“%1”)").arg(e.text));
             e = call(q, QStringLiteral("wirft"), {}, 5000);
             check(e.status == QLatin1String("error") && e.text.contains(QLatin1String("absichtlich")),
-                   QStringLiteral("Kopf für Qt: eine Ausnahme in der Aktion wird zum Status error"));
+                   QStringLiteral("header for Qt: an exception in the action becomes the status error"));
             e = call(q, QStringLiteral("ende"), {}, 5000);
             const QString text = waitForEnd(p, 5000);
             check(e.status == QLatin1String("ok") && !text.isEmpty() && p.exitCode() == 0,
-                   QStringLiteral("Kopf für Qt: ControlProbe meldet keine gescheiterte Prüfung (Exit %1)").arg(p.exitCode()));
+                   QStringLiteral("header for Qt: ControlProbe reports no failed check (exit %1)").arg(p.exitCode()));
         }
 
         // 4. Rejection: the tester pretends to be too new (speaks only later versions of P).
@@ -634,9 +634,9 @@ namespace sichttest
             launch(p, QStringLiteral("application"), channel);
             const QString text = waitForEnd(p, 10000);
             check(text.contains(QLatin1String("rejected by the tester: ")) && text.contains(QLatin1String("sichttest.pin")) && p.exitCode() == 0,
-                   QStringLiteral("zu alte Anwendung: die DLL meldet den Zustand rejected mit dem Grund"));
-            check(st.lastRejection().contains(QLatin1String("Pin")) && st.application(g) == nullptr,
-                   QStringLiteral("der Tester nennt die Ablehnung und führt die Anwendung nicht als verbunden"));
+                   QStringLiteral("application too old: the DLL reports the state rejected with the reason"));
+            check(st.lastRejection().contains(QLatin1String("pin")) && st.application(g) == nullptr,
+                   QStringLiteral("the tester names the rejection and does not list the application as connected"));
         }
         // 5. P 1: an application with the DLL up to v0.4.0. It speaks German names; inside the tester
         // everything looks as with P 2. A socket plays its DLL.
@@ -664,14 +664,14 @@ namespace sichttest
             });
             auto textOf = [](const QJsonObject& o, const char* key) { return o.value(QLatin1String(key)).toString(); };
             socket.connectToServer(channel);
-            check(socket.waitForConnected(3000), QStringLiteral("P 1: die alte Anwendung findet den Kanal"));
+            check(socket.waitForConnected(3000), QStringLiteral("P 1: the old application finds the channel"));
             sendText(R"({"nachricht":"hallo","p_min":1,"p_max":1,"s":"1.1","produkt":"0.4.0","anwendung":"OldProbe","version":"3.2.1",
                 "exe":"C:/alt/Old.exe","pid":1,"projekt_datei":"C:/alt/p.json","aktionen":[{"name":"tu","beschreibung":"Tut","parameter":"wert=<x>",
                 "schalter":["fragt_nach","nur_erstlauf","wartet_auf_mensch","beendet_anwendung"]}]})");
             check(waitUntil([&] { return st.application(old) && !received.isEmpty(); }, 3000)
                    && textOf(received.first(), "nachricht") == QLatin1String("willkommen") && received.first().value(QStringLiteral("p")).toInt() == 1
                    && !received.first().contains(QStringLiteral("message")),
-                   QStringLiteral("P 1: hallo wird mit willkommen und P 1 beantwortet, nur mit deutschen Namen"));
+                   QStringLiteral("P 1: hallo is answered with willkommen and P 1, only with German names"));
             if (const AppControl::Application* a = st.application(old))
             {
                 const QJsonObject action = a->actions.first().toObject();
@@ -681,7 +681,7 @@ namespace sichttest
                        && action.value(QStringLiteral("flags")).toVariant().toStringList()
                               == QStringList{ QStringLiteral("asks_first"), QStringLiteral("first_run_only"),
                                               QStringLiteral("waits_for_human"), QStringLiteral("ends_application") },
-                       QStringLiteral("P 1: Angaben, Aktionen und alle vier Schalter kommen unter den Namen von P 2 an"));
+                       QStringLiteral("P 1: data, actions and all four flags arrive under the names of P 2"));
             }
             sendText(R"({"nachricht":"aktionen","aktionen":[{"name":"spaeter","schalter":["fragt_nach"]}]})");
             sendText(R"({"nachricht":"zustand","name":"db","steht":true,"text":"offen"})");
@@ -690,7 +690,7 @@ namespace sichttest
             check(waitUntil([&] { return messages.size() > before; }, 3000) && messages.last() == QStringLiteral("von früher")
                    && st.knows(old, QStringLiteral("spaeter"))
                    && st.application(old)->states.value(QStringLiteral("db")).toObject().value(QStringLiteral("standing")).toBool(),
-                   QStringLiteral("P 1: nachgemeldete Aktion, Zustand und Meldung kommen an"));
+                   QStringLiteral("P 1: an action reported later, a state and a message arrive"));
 
             // The names inside "argumente" belong to the application, also if P has a word like it.
             const QJsonObject own{ { QStringLiteral("action"), QStringLiteral("x") }, { QStringLiteral("wert"), 1 }, { QStringLiteral("base"), QStringLiteral("y") } };
@@ -712,12 +712,13 @@ namespace sichttest
                 waitUntil([&] { return !got.isEmpty(); }, 3000);
                 calls = calls && got == english;
             }
-            check(calls, QStringLiteral("P 1: aufruf mit deutschen Namen, Argumente unverändert; alle vier Status kommen englisch zurück"));
+            check(calls, QStringLiteral("P 1: aufruf with German names, arguments unchanged; all four statuses come "
+                                        "back in English"));
             int orderly = -1;
             st.onEnd = [&](const QString&, bool good) { orderly = good ? 1 : 0; };
             sendText(R"({"nachricht":"tschuess"})");
             socket.disconnectFromServer();
-            check(waitUntil([&] { return orderly >= 0; }, 3000) && orderly == 1, QStringLiteral("P 1: tschuess gilt als geordnetes Ende"));
+            check(waitUntil([&] { return orderly >= 0; }, 3000) && orderly == 1, QStringLiteral("P 1: tschuess counts as an orderly end"));
             st.onEnd = nullptr;
         }
         return error;
