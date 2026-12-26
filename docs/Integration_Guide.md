@@ -37,20 +37,20 @@ editing on”, the list should not press it through an action. For each action d
 
 | Question | If yes |
 |---|---|
-| Can it destroy something the human would miss (close tabs, discard unsaved work) — without asking itself? | flag `STS_FRAGT_NACH`: the tester asks before |
-| Does it clean up instead of set up, so it belongs only at the start of a fresh run? | flag `STS_NUR_ERSTLAUF`: skipped when a run is resumed |
-| Does it open a dialog in MyApp, so it takes as long as the human needs? | flag `STS_WARTET_AUF_MENSCH`: no time limit. Never together with `STS_FRAGT_NACH` |
-| Does MyApp exit or restart after answering? | flag `STS_BEENDET_ANWENDUNG`: the tester waits for the new connection |
+| Can it destroy something the human would miss (close tabs, discard unsaved work) — without asking itself? | flag `STS_ASKS_FIRST`: the tester asks before |
+| Does it clean up instead of set up, so it belongs only at the start of a fresh run? | flag `STS_FIRST_RUN_ONLY`: skipped when a run is resumed |
+| Does it open a dialog in MyApp, so it takes as long as the human needs? | flag `STS_WAITS_FOR_HUMAN`: no time limit. Never together with `STS_ASKS_FIRST` |
+| Does MyApp exit or restart after answering? | flag `STS_ENDS_APPLICATION`: the tester waits for the new connection |
 
 Two rules make resumed runs work:
 
 - **Preparation actions are repeatable.** When a run is resumed, the tester prepares again
-  (skipping `STS_NUR_ERSTLAUF`). An action that opens a file answers `ok` if the file is already
+  (skipping `STS_FIRST_RUN_ONLY`). An action that opens a file answers `ok` if the file is already
   open.
-- **Never answer `ok` without the result.** An action that sets up a state answers `fehler` if the
+- **Never answer `ok` without the result.** An action that sets up a state answers `error` if the
   human declines or anything fails, and reports the state (step 3). The tester relies on it.
 
-Answers are `ok`, `fehler` (failed, with a text that says why) or `ungueltig` (arguments do not
+Answers are `ok`, `error` (failed, with a text that says why) or `invalid` (arguments do not
 fit). The text of the answer is shown to the tester.
 
 ## 2. Consume the package
@@ -66,8 +66,8 @@ version and checksum (from the `.zip.sha256` of the release). Then one of:
   to `cmake/`, copy [templates/integration/sichttest.cmake](../templates/integration/sichttest.cmake)
   next to it, replace `MyApp` with your target, and `include()` it after `add_executable`.
 
-Either way the target gets the include path and the define `SICHTTEST_VORHANDEN`, nothing is
-linked, and `SichttestSteuerung1.dll` plus the folder `sichttest\` (the tester with its own Qt) are
+Either way the target gets the include path and the define `SICHTTEST_AVAILABLE`, nothing is
+linked, and `SichttestControl2.dll` plus the folder `sichttest\` (the tester with its own Qt) are
 copied next to the executable when it is built. If the package cannot be fetched, configure warns
 and MyApp builds without control. Keep the cache folder (`.externals/` or your `CACHE_DIR`) out of
 Git.
@@ -79,25 +79,25 @@ For development against a local build of this repository, configure with
 
 Copy [templates/integration/SichttestIntegration.hpp](../templates/integration/SichttestIntegration.hpp)
 and [.cpp](../templates/integration/SichttestIntegration.cpp) and adapt them. The template is for
-Qt (`sichttest_steuerung_qt.hpp`); without Qt use `sichttest_steuerung.hpp`, whose class
-`sichttest::Sitzung` hands the arguments over as JSON text.
+Qt (`sichttest_control_qt.hpp`); without Qt use `sichttest_control.hpp`, whose class
+`sichttest::Session` hands the arguments over as JSON text.
 
 The points that matter:
 
-- **One `.cpp`, behind `#ifdef SICHTTEST_VORHANDEN`.** The headers include `<windows.h>`; keep them
+- **One `.cpp`, behind `#ifdef SICHTTEST_AVAILABLE`.** The headers include `<windows.h>`; keep them
   out of your own headers. Without the define the file compiles to nothing.
-- **Only with `--testing`.** `sichttest::Steuerung::lade("MyApp", version, &reason)` loads the DLL
+- **Only with `--testing`.** `sichttest::Control::load("MyApp", version, &reason)` loads the DLL
   from the folder of the executable; it returns empty if the DLL is missing or incompatible —
   show `reason` once and carry on.
-- **Register, then connect.** `aktion(name, description, parameterHint, callback, flags)` for each
-  action, then `verbinde()`. Call `verbinde()` only once MyApp can be driven (after restoring its
+- **Register, then connect.** `registerAction(name, description, parameterHint, callback, flags)` for each
+  action, then `connect()`. Call `connect()` only once MyApp can be driven (after restoring its
   start state): no callback runs before, all callbacks run in the GUI thread afterwards.
-- **Report states** you set up and tear down: `meldeZustand("test_db", true, name)` when set up,
-  `meldeZustand("test_db", false)` when gone — also for a state left over from an earlier session.
+- **Report states** you set up and tear down: `reportState("test_db", true, name)` when set up,
+  `reportState("test_db", false)` when gone — also for a state left over from an earlier session.
   The tester then offers the matching teardown on its own.
-- **Optional:** `beiEnde([](bool geordnet) { … })` tells you the tester has gone.
+- **Optional:** `onEnd([](bool orderly) { … })` tells you the tester has gone.
 - **Paths arrive unchanged.** A path argument is exactly what the list says; resolve it in MyApp
-  (the call also carries `basis`, the project root, as an offer) and reject what you do not want to
+  (the call also carries `base`, the project root, as an offer) and reject what you do not want to
   open.
 
 An application that allows only one instance per executable: when the tester starts MyApp itself
@@ -157,7 +157,7 @@ should be tested again.
 
 ## 7. Try it
 
-1. Build MyApp. Next to `MyApp.exe` there should be `SichttestSteuerung1.dll` and the folder
+1. Build MyApp. Next to `MyApp.exe` there should be `SichttestControl2.dll` and the folder
    `sichttest\`; the configure log names the Sichttest package.
 2. Start `MyApp.exe --testing`. The tester opens by itself (or connects to one already running)
    and shows the lists of your project; its status line names MyApp and its version.
@@ -169,10 +169,10 @@ should be tested again.
 |---|---|
 | `--testing` says the DLL is missing | the package was not found at configure time (see the warning), or the executable was not rebuilt after changing the pin |
 | the tester reports the versions as incompatible | MyApp's pin is too old or too new for the tester; raise the pin, or update the tester |
-| “gestartet, aber nicht verbunden” | MyApp is already running without `--testing`, or `verbinde()` is never reached |
+| “gestartet, aber nicht verbunden” | MyApp is already running without `--testing`, or `connect()` is never reached |
 | “Die Projektdatei … liegt nicht in einem Ordner .sichttest.” | the project file is not in a folder named `.sichttest` |
 | old DLL after changing the version | build the executable again; if a package was rebuilt under the same version, delete `.externals/sichttest/<version>/` |
-| an action does nothing, the item shows “von Hand:” | MyApp answered `fehler`, `unbekannt` or `ungueltig`; the reason is in red at the item and in the test log under `actions` |
+| an action does nothing, the item shows “von Hand:” | MyApp answered `error`, `unknown` or `invalid`; the reason is in red at the item and in the test log under `actions` |
 
 ## Updating
 
@@ -180,3 +180,29 @@ Change version and checksum in `sichttest.pin`, configure, build. The interface 
 (§5 of the specification): an application compiled against older headers keeps working with a
 newer DLL of the same major version, and the tester speaks the current and the previous protocol
 version. [CHANGELOG.md](../CHANGELOG.md) says what each version added.
+
+### From S 1 (up to v0.4.0) to S 2
+
+S 2 has the calls of S 1.1 under English names. Until you raise the pin, nothing changes: the
+tester still speaks with a DLL of v0.4.0. When you raise it, rename in one go:
+
+| S 1 | S 2 |
+|---|---|
+| `sichttest_steuerung.h`, `.hpp`, `_qt.hpp` | `sichttest_control.h`, `.hpp`, `_qt.hpp` |
+| `SichttestSteuerung1.dll`; `SICHTTEST_VORHANDEN` | `SichttestControl2.dll`; `SICHTTEST_AVAILABLE` |
+| `Steuerung`, `Sitzung`, `Ergebnis`, `Fassung` | `Control`, `Session`, `Result`, `Version` |
+| `lade`, `aktion`, `verbinde`, `pumpe`, `setzeWecker` | `load`, `registerAction`, `connect`, `pump`, `setWaker` |
+| `melde`, `meldeZustand`, `beiEnde` | `notify`, `reportState`, `onEnd` |
+| `zustand`, `letzterFehler`, `fassung` (`.produkt`) | `state`, `lastError`, `version` (`.product`) |
+| `ok`, `fehler`, `ungueltig` | `ok`, `error`, `invalid` |
+| `STS_FEHLER`, `STS_UNBEKANNT`, `STS_UNGUELTIG`, `STS_UNVERTRAEGLICH`, `STS_KEIN_TESTER` | `STS_ERROR`, `STS_UNKNOWN`, `STS_INVALID`, `STS_INCOMPATIBLE`, `STS_NO_TESTER` |
+| `STS_FRAGT_NACH`, `STS_NUR_ERSTLAUF`, `STS_WARTET_AUF_MENSCH`, `STS_BEENDET_ANWENDUNG` | `STS_ASKS_FIRST`, `STS_FIRST_RUN_ONLY`, `STS_WAITS_FOR_HUMAN`, `STS_ENDS_APPLICATION` |
+| `STS_GETRENNT`, `STS_VERBINDET`, `STS_VERBUNDEN`, `STS_ABGELEHNT` | `STS_DISCONNECTED`, `STS_CONNECTING`, `STS_CONNECTED`, `STS_REJECTED` |
+| `sts_oeffne`, `sts_melde_aktion`, `sts_setze_wecker`, `sts_verbinde`, `sts_pumpe`, `sts_schliesse` | `sts_open`, `sts_register_action`, `sts_set_waker`, `sts_connect`, `sts_pump`, `sts_close` |
+| `sts_antwort_text`, `sts_melde`, `sts_melde_zustand`, `sts_bei_ende` | `sts_set_reply_text`, `sts_notify`, `sts_report_state`, `sts_on_end` |
+| `sts_zustand`, `sts_letzter_fehler`, `sts_fassung` | `sts_state`, `sts_last_error`, `sts_version` |
+| arguments your actions receive from the tester: `wert`, `fortgesetzt` | `value`, `resumed` |
+
+The names of your actions and their own arguments stay. A tester up to v0.4.0 refuses an
+application with S 2 and says so. Delete `SichttestSteuerung1.dll` next to the executable; the
+deploy step does not remove it. The DLL now reports its reasons in English.

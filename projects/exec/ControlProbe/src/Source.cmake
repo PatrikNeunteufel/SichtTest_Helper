@@ -24,7 +24,7 @@ set(_local_headers
 # Only the header: the probe is not linked against the DLL, it loads it at run time.
 set(_local_includes
     "${CMAKE_CURRENT_LIST_DIR}"
-    "${CMAKE_SOURCE_DIR}/projects/libs/SichttestSteuerung/include"
+    "${CMAKE_SOURCE_DIR}/projects/libs/SichttestControl/include"
 )
 
 set(_local_templates

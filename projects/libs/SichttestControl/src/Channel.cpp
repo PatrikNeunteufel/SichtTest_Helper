@@ -23,7 +23,7 @@ namespace sts
         {
             if (code == ERROR_BROKEN_PIPE || code == ERROR_PIPE_NOT_CONNECTED || code == ERROR_NO_DATA)
             {
-                text = "Verbindung beendet";
+                text = "connection ended";
                 return ChannelStatus::Disconnected;
             }
             text = "Windows-Fehler " + std::to_string(code);
@@ -70,7 +70,7 @@ namespace sts
             {
                 if (GetTickCount64() >= busyDeadline)
                 {
-                    m_writeError = "der Tester nimmt die Verbindung nicht an";
+                    m_writeError = "the tester does not accept the connection";
                     return ChannelStatus::Error;
                 }
                 WaitNamedPipeW(path.c_str(), 100);
@@ -78,7 +78,7 @@ namespace sts
             }
             if (GetTickCount64() >= deadline)
             {
-                m_writeError = "kein Tester lauscht";
+                m_writeError = "no tester is listening";
                 return ChannelStatus::Timeout;
             }
             Sleep(50);
@@ -89,7 +89,7 @@ namespace sts
     {
         if (json.size() > kMaxFrame)
         {
-            m_writeError = "Rahmen zu groß";
+            m_writeError = "frame too large";
             return ChannelStatus::Error;
         }
         const auto n = static_cast<uint32_t>(json.size());
@@ -104,7 +104,7 @@ namespace sts
     {
         if (!m_pipe)
         {
-            m_writeError = "nicht verbunden";
+            m_writeError = "not connected";
             return ChannelStatus::Disconnected;
         }
         while (count > 0)
@@ -125,7 +125,7 @@ namespace sts
                 const DWORD code = GetLastError();
                 if (code == ERROR_OPERATION_ABORTED)
                 {
-                    m_writeError = "der Tester nimmt nichts ab";
+                    m_writeError = "the tester does not take anything";
                     return ChannelStatus::Timeout;
                 }
                 return fromCode(code, m_writeError);
@@ -148,7 +148,7 @@ namespace sts
                                  | (static_cast<uint32_t>(b[2]) << 16) | (static_cast<uint32_t>(b[3]) << 24);
                 if (n > kMaxFrame)
                 {
-                    m_readError = "Rahmen zu groß";
+                    m_readError = "frame too large";
                     return ChannelStatus::Error;
                 }
                 if (m_input.size() >= 4u + n)
@@ -160,7 +160,7 @@ namespace sts
             }
             if (!m_pipe)
             {
-                m_readError = "nicht verbunden";
+                m_readError = "not connected";
                 return ChannelStatus::Disconnected;
             }
 
@@ -182,7 +182,7 @@ namespace sts
                 const DWORD code = GetLastError();
                 if (code == ERROR_OPERATION_ABORTED)
                 {
-                    m_readError = "nichts in der Frist";
+                    m_readError = "nothing within the time limit";
                     return ChannelStatus::Timeout;
                 }
                 return fromCode(code, m_readError);

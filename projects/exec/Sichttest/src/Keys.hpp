@@ -2,7 +2,7 @@
 //
 // The files are written in English (project file: schema 2). The German form of the first
 // version is still read, key by key; if a file has both, the English key counts. Protocol P 1 is
-// German; the tester turns its words into the English ones where they arrive (AppControl).
+// German; its words are in ProtocolP1.hpp.
 #pragma once
 
 #include <QJsonObject>

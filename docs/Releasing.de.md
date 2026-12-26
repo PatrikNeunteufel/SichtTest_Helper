@@ -8,7 +8,7 @@ Für den Betreuer dieses Repos. Repo: `https://github.com/PatrikNeunteufel/Sicht
 ## Je Version
 
 1. **Version heben:** `solution.version` in `Solution.json`; S und P in `packaging/VERSION.in` und
-   in `sichttest_steuerung.h` nur, wenn sich Schnittstelle oder Protokoll geändert haben
+   in `sichttest_control.h` nur, wenn sich Schnittstelle oder Protokoll geändert haben
    ([Spezifikation §5](Specification.de.md#5-drei-nummern-zwei-davon-werden-geprüft)). Die Version
    in `CHANGELOG.md` und `CHANGELOG.de.md` eintragen.
 2. **Bauen und prüfen:**

@@ -1,7 +1,7 @@
 // AppControl — the side of the tester in protocol P (specification §4, §5).
 //
-// Accepts applications that report through the DLL (hallo → willkommen or
-// abgelehnt), knows their actions and sends calls. One call runs at a time per
+// Accepts applications that report through the DLL (hello → welcome or
+// rejected), knows their actions and sends calls. One call runs at a time per
 // connection; further ones wait in the queue.
 
 #pragma once
@@ -27,7 +27,7 @@ namespace sichttest
     public:
         struct Application
         {
-            QString name;          // sts_konfig.anwendung — the name the lists use
+            QString name;          // sts_config.application — the name the lists use
             QString version;
             QString product;       // version of the DLL (tag of the repository)
             QString s;             // version of interface S, "1.0"
@@ -35,11 +35,11 @@ namespace sichttest
             QString projectFile;
             qint64 pid = 0;
             int p = 0;             // chosen major version of P
-            QJsonArray actions;   // per action: name, beschreibung, parameter, schalter[]
-            QJsonObject states; // P 1.1: per reported state name -> { standing, text }
+            QJsonArray actions;   // per action: name, description, parameters, flags[], in the names of P 2
+            QJsonObject states; // per reported state name -> { standing, text }
         };
 
-        // status: ok, fehler, unbekannt, ungueltig (from the application) —
+        // status: ok, error, unknown, invalid (from the application) —
         //         timeout, disconnected (from the tester)
         using Done = std::function<void(const QString& status, const QString& text)>;
 
@@ -58,7 +58,7 @@ namespace sichttest
         QList<Application> applications() const;
         bool knows(const QString& application, const QString& action) const;
 
-        // timeoutMs <= 0: no time limit (actions with wartet_auf_mensch).
+        // timeoutMs <= 0: no time limit (actions with waits_for_human).
         void call(const QString& application, const QString& action, const QJsonObject& arguments,
                   const QString& base, int timeoutMs, Done done);
 
@@ -68,7 +68,7 @@ namespace sichttest
 
         std::function<void()> onChange;
         std::function<void(const QString& application, const QString& text)> onMessage;
-        // A greeted application is gone. orderly: it said goodbye with tschuess.
+        // A greeted application is gone. orderly: it said goodbye.
         std::function<void(const QString& application, bool orderly)> onEnd;
 
     private:
@@ -83,7 +83,7 @@ namespace sichttest
         {
             Application app;
             bool greeted = false;
-            bool saidGoodbye = false;   // tschuess has arrived
+            bool saidGoodbye = false;   // goodbye has arrived
             bool running = false;       // the foremost request has been sent
             QList<Request> queue;
             QTimer* deadline = nullptr;
@@ -114,7 +114,7 @@ namespace sichttest
     // For the self-test: probe and DLL in the build tree. false = not built.
     bool probePaths(QString& exe, QString& dll);
     // Start the probe, connected to the given channel; it names projectFile in its
-    // hallo. false = it is not built.
+    // hello. false = it is not built.
     bool startProbe(QProcess& p, const QString& scenario, const QString& channel,
                           const QString& projectFile = {});
 }

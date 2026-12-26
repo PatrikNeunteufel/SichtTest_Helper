@@ -1,10 +1,10 @@
-// Interface S (sichttest_steuerung.h) and protocol P on the channel.
+// Interface S (sichttest_control.h) and protocol P on the channel.
 //
-// One thread per session: it connects, exchanges hallo/willkommen and then reads
+// One thread per session: it connects, exchanges hello/welcome and then reads
 // messages of the tester. It puts calls into a queue; they are carried out only in
-// sts_pumpe(), that is in the thread of the application (specification §3).
+// sts_pump(), that is in the thread of the application (specification §3).
 
-#include "sichttest_steuerung.h"
+#include "sichttest_control.h"
 
 #include "Json.hpp"
 #include "Channel.hpp"
@@ -21,7 +21,7 @@
 #include <thread>
 #include <vector>
 
-struct sts_antwort
+struct sts_reply
 {
     std::string text;
 };
@@ -34,11 +34,11 @@ namespace
     struct Action
     {
         std::string name;
-        std::string beschreibung;
-        std::string parameter;
-        uint32_t schalter = 0;
-        sts_rueckruf rueckruf = nullptr;
-        void* nutzer = nullptr;
+        std::string description;
+        std::string parameters;
+        uint32_t flags = 0;
+        sts_callback callback = nullptr;
+        void* user = nullptr;
         bool reported = false;
     };
 
@@ -49,7 +49,7 @@ namespace
         std::string arguments;   // raw text of the JSON object
     };
 
-    // Reason why sts_oeffne() failed — then there is no session that could hold it.
+    // Reason why sts_open() failed — then there is no session that could hold it.
     thread_local std::string t_openError;
 
     std::string utf8(const std::wstring& w)
@@ -97,7 +97,7 @@ namespace
         if (!exe.empty()) return exe;
         HMODULE dll = nullptr;
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                           reinterpret_cast<LPCWSTR>(&sts_fassung), &dll);
+                           reinterpret_cast<LPCWSTR>(&sts_version), &dll);
         exe = modulePath(dll);
         const size_t cut = exe.find_last_of(L"\\/");
         exe = cut == std::wstring::npos ? std::wstring() : exe.substr(0, cut + 1);
@@ -109,7 +109,7 @@ namespace
         const std::wstring exe = testerExe();
         if (GetFileAttributesW(exe.c_str()) == INVALID_FILE_ATTRIBUTES)
         {
-            reason = "und Sichttest.exe liegt nicht unter " + utf8(exe);
+            reason = "and Sichttest.exe is not at " + utf8(exe);
             return false;
         }
         std::wstring commandLine = L"\"" + exe + L"\" --control";
@@ -118,7 +118,7 @@ namespace
         PROCESS_INFORMATION pi{};
         if (!CreateProcessW(exe.c_str(), commandLine.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &pi))
         {
-            reason = "und Sichttest.exe lässt sich nicht starten (Windows-Fehler " + std::to_string(GetLastError()) + ")";
+            reason = "and Sichttest.exe cannot be started (Windows error " + std::to_string(GetLastError()) + ")";
             return false;
         }
         CloseHandle(pi.hThread);
@@ -136,18 +136,18 @@ namespace
 
     std::string toJson(const Action& a)
     {
-        std::string schalter;
+        std::string flags;
         auto add = [&](uint32_t bit, const char* word) {
-            if (!(a.schalter & bit)) return;
-            if (!schalter.empty()) schalter += ",";
-            schalter += json::quoted(word);
+            if (!(a.flags & bit)) return;
+            if (!flags.empty()) flags += ",";
+            flags += json::quoted(word);
         };
-        add(STS_FRAGT_NACH, "fragt_nach");
-        add(STS_NUR_ERSTLAUF, "nur_erstlauf");
-        add(STS_WARTET_AUF_MENSCH, "wartet_auf_mensch");
-        add(STS_BEENDET_ANWENDUNG, "beendet_anwendung");
-        return "{\"name\":" + json::quoted(a.name) + ",\"beschreibung\":" + json::quoted(a.beschreibung)
-             + ",\"parameter\":" + json::quoted(a.parameter) + ",\"schalter\":[" + schalter + "]}";
+        add(STS_ASKS_FIRST, "asks_first");
+        add(STS_FIRST_RUN_ONLY, "first_run_only");
+        add(STS_WAITS_FOR_HUMAN, "waits_for_human");
+        add(STS_ENDS_APPLICATION, "ends_application");
+        return "{\"name\":" + json::quoted(a.name) + ",\"description\":" + json::quoted(a.description)
+             + ",\"parameters\":" + json::quoted(a.parameters) + ",\"flags\":[" + flags + "]}";
     }
 
     const char* statusWord(sts_status st)
@@ -155,16 +155,16 @@ namespace
         switch (st)
         {
         case STS_OK: return "ok";
-        case STS_UNBEKANNT: return "unbekannt";
-        case STS_UNGUELTIG: return "ungueltig";
-        default: return "fehler";
+        case STS_UNKNOWN: return "unknown";
+        case STS_INVALID: return "invalid";
+        default: return "error";
         }
     }
 }
 
-struct sts_sitzung
+struct sts_session
 {
-    std::string anwendung;
+    std::string application;
     std::string version;
     std::string projectFile;
 
@@ -174,14 +174,14 @@ struct sts_sitzung
     std::string error;
     void (*wake)(void*) = nullptr;
     void* wakeUser = nullptr;
-    std::map<std::string, std::pair<bool, std::string>> states;   // S 1.1: last state per name
-    void (*endCallback)(void*, int) = nullptr;                           // S 1.1: sts_bei_ende
+    std::map<std::string, std::pair<bool, std::string>> states;   // last state per name
+    void (*endCallback)(void*, int) = nullptr;                           // sts_on_end
     void* endUser = nullptr;
 
-    std::atomic<int> endPending{ 0 };   // 0 nothing, 1 broken off, 2 orderly — delivered in sts_pumpe()
-    std::string errorOut;          // what sts_letzter_fehler() returned last
-    std::atomic<int> state{ STS_GETRENNT };
-    std::atomic<bool> ending{ false };    // sts_schliesse() is running
+    std::atomic<int> endPending{ 0 };   // 0 nothing, 1 broken off, 2 orderly — delivered in sts_pump()
+    std::string errorOut;          // what sts_last_error() returned last
+    std::atomic<int> state{ STS_DISCONNECTED };
+    std::atomic<bool> ending{ false };    // sts_close() is running
     std::atomic<bool> broken{ false }; // a write has failed, the connection is lost
     std::atomic<bool> inCallback{ false };
 
@@ -192,13 +192,13 @@ struct sts_sitzung
 
 namespace
 {
-    void setError(sts_sitzung* s, const std::string& text)
+    void setError(sts_session* s, const std::string& text)
     {
         const std::lock_guard<std::mutex> lock(s->m);
         s->error = text;
     }
 
-    bool send(sts_sitzung* s, const std::string& message)
+    bool send(sts_session* s, const std::string& message)
     {
         const std::lock_guard<std::mutex> lock(s->sendMutex);
         if (!s->channel.isOpen()) return false;
@@ -207,14 +207,14 @@ namespace
         return false;
     }
 
-    void closeChannel(sts_sitzung* s)
+    void closeChannel(sts_session* s)
     {
         const std::lock_guard<std::mutex> lock(s->sendMutex);
         s->channel.close();
     }
 
-    // Sends what was added since hallo or the last late registration.
-    void reportNewActions(sts_sitzung* s)
+    // Sends what was added since hello or the last late registration.
+    void reportNewActions(sts_session* s)
     {
         std::string list;
         {
@@ -227,17 +227,17 @@ namespace
                 a.reported = true;
             }
         }
-        if (!list.empty()) send(s, "{\"nachricht\":\"aktionen\",\"aktionen\":[" + list + "]}");
+        if (!list.empty()) send(s, "{\"message\":\"actions\",\"actions\":[" + list + "]}");
     }
 
     std::string stateMessage(const std::string& name, bool standing, const std::string& text)
     {
-        return "{\"nachricht\":\"zustand\",\"name\":" + json::quoted(name) + ",\"steht\":" + (standing ? "true" : "false")
+        return "{\"message\":\"state\",\"name\":" + json::quoted(name) + ",\"standing\":" + (standing ? "true" : "false")
              + ",\"text\":" + json::quoted(text) + "}";
     }
 
-    // After connecting: the tester learns what stands at the moment and what does not (P 1.1).
-    void reportStates(sts_sitzung* s)
+    // After connecting: the tester learns what stands at the moment and what does not.
+    void reportStates(sts_session* s)
     {
         std::vector<std::string> messages;
         {
@@ -248,7 +248,9 @@ namespace
         for (const std::string& n : messages) send(s, n);
     }
 
-    std::string hello(sts_sitzung* s)
+    // `nachricht` and `anwendung` are the names of P 1: a tester up to v0.4.0 reads them and refuses with
+    // its reason; without them it would not recognise the message and stay silent.
+    std::string hello(sts_session* s)
     {
         std::string list;
         {
@@ -260,16 +262,17 @@ namespace
                 a.reported = true;
             }
         }
-        std::string n = "{\"nachricht\":\"hallo\",\"p_min\":" + std::to_string(STS_P_MAJOR)
+        std::string n = "{\"message\":\"hello\",\"nachricht\":\"hallo\",\"p_min\":" + std::to_string(STS_P_MAJOR)
                       + ",\"p_max\":" + std::to_string(STS_P_MAJOR)
                       + ",\"s\":\"" + std::to_string(STS_S_MAJOR) + "." + std::to_string(STS_S_MINOR) + "\""
-                      + ",\"produkt\":" + json::quoted(STS_PRODUKT)
-                      + ",\"anwendung\":" + json::quoted(s->anwendung)
+                      + ",\"product\":" + json::quoted(STS_PRODUCT)
+                      + ",\"application\":" + json::quoted(s->application)
+                      + ",\"anwendung\":" + json::quoted(s->application)
                       + ",\"version\":" + json::quoted(s->version)
                       + ",\"exe\":" + json::quoted(utf8(modulePath(nullptr)))
                       + ",\"pid\":" + std::to_string(GetCurrentProcessId());
-        if (!s->projectFile.empty()) n += ",\"projekt_datei\":" + json::quoted(s->projectFile);
-        return n + ",\"aktionen\":[" + list + "]}";
+        if (!s->projectFile.empty()) n += ",\"project_file\":" + json::quoted(s->projectFile);
+        return n + ",\"actions\":[" + list + "]}";
     }
 
     std::string fieldText(const std::map<std::string, std::string>& fields, const char* name)
@@ -281,7 +284,7 @@ namespace
     }
 
     // Connect; if nobody listens, start the tester and retry for up to 10 s (§4).
-    bool connect(sts_sitzung* s)
+    bool connect(sts_session* s)
     {
         const std::wstring name = channelName();
         bool started = false;
@@ -302,27 +305,27 @@ namespace
                 std::string reason;
                 if (!startTester(reason))
                 {
-                    setError(s, "kein Tester lauscht, " + reason);
+                    setError(s, "no tester is listening, " + reason);
                     return false;
                 }
                 started = true;
             }
             if (GetTickCount64() >= until)
             {
-                setError(s, "der gestartete Tester lauscht nach 10 s nicht");
+                setError(s, "the tester was started but is not listening after 10 s");
                 return false;
             }
             Sleep(100);
         }
     }
 
-    // Send hallo and wait for willkommen or abgelehnt. Returns the new state.
-    int greet(sts_sitzung* s)
+    // Send hello and wait for welcome or rejected. Returns the new state.
+    int greet(sts_session* s)
     {
         if (!send(s, hello(s)))
         {
-            setError(s, "hallo ließ sich nicht schicken");
-            return STS_GETRENNT;
+            setError(s, "hello could not be sent");
+            return STS_DISCONNECTED;
         }
         std::string text;
         const ULONGLONG until = GetTickCount64() + 5000;
@@ -331,27 +334,28 @@ namespace
             const ChannelStatus st = s->channel.read(text, 200);
             if (st == ChannelStatus::Ok) break;
             if (st == ChannelStatus::Timeout && GetTickCount64() < until && !s->ending) continue;
-            setError(s, st == ChannelStatus::Timeout ? "der Tester antwortet nicht auf hallo" : s->channel.readError());
-            return STS_GETRENNT;
+            setError(s, st == ChannelStatus::Timeout ? "the tester does not answer hello" : s->channel.readError());
+            return STS_DISCONNECTED;
         }
         std::map<std::string, std::string> fields;
         json::parse(text, fields);
-        const std::string message = fieldText(fields, "nachricht");
-        if (message == "abgelehnt")
+        const std::string message = fieldText(fields, "message");
+        const bool old = message.empty();   // a tester up to v0.4.0 answers in P 1
+        if (message == "rejected" || (old && fieldText(fields, "nachricht") == "abgelehnt"))
         {
-            setError(s, "vom Tester abgelehnt: " + fieldText(fields, "grund"));
-            return STS_ABGELEHNT;
+            setError(s, "rejected by the tester: " + fieldText(fields, old ? "grund" : "reason"));
+            return STS_REJECTED;
         }
-        if (message != "willkommen")
+        if (message != "welcome")
         {
-            setError(s, "unerwartete Antwort des Testers auf hallo");
-            return STS_GETRENNT;
+            setError(s, "unexpected answer of the tester to hello");
+            return STS_DISCONNECTED;
         }
-        return STS_VERBUNDEN;
+        return STS_CONNECTED;
     }
 
     // true: the tester has said goodbye (orderly end).
-    bool read(sts_sitzung* s)
+    bool read(sts_session* s)
     {
         std::string text;
         while (!s->ending && !s->broken)
@@ -365,188 +369,188 @@ namespace
             }
             std::map<std::string, std::string> fields;
             json::parse(text, fields);
-            const std::string message = fieldText(fields, "nachricht");
-            if (message == "tschuess")
+            const std::string message = fieldText(fields, "message");
+            if (message == "goodbye")
             {
-                setError(s, "der Tester hat sich verabschiedet");
+                setError(s, "the tester said goodbye");
                 return true;
             }
             const auto id = fields.find("id");
-            if (message == "aufruf")
+            if (message == "call")
             {
                 Call a;
                 a.id = id != fields.end() ? id->second : "null";
-                a.action = fieldText(fields, "aktion");
-                const auto arg = fields.find("argumente");
+                a.action = fieldText(fields, "action");
+                const auto arg = fields.find("arguments");
                 a.arguments = arg != fields.end() ? arg->second : "{}";
                 void (*wake)(void*) = nullptr;
-                void* nutzer = nullptr;
+                void* user = nullptr;
                 {
                     const std::lock_guard<std::mutex> lock(s->m);
                     s->pending.push_back(std::move(a));
                     wake = s->wake;
-                    nutzer = s->wakeUser;
+                    user = s->wakeUser;
                 }
-                if (wake) wake(nutzer);
+                if (wake) wake(user);
                 continue;
             }
             // §5: an unknown message is answered, never met with an abort.
-            send(s, std::string("{\"nachricht\":\"antwort\"") + (id != fields.end() ? ",\"id\":" + id->second : "")
-                         + ",\"status\":\"unbekannt\",\"text\":"
-                         + json::quoted("unbekannte Nachricht: " + message) + "}");
+            send(s, std::string("{\"message\":\"reply\"") + (id != fields.end() ? ",\"id\":" + id->second : "")
+                         + ",\"status\":\"unknown\",\"text\":"
+                         + json::quoted("unknown message: " + message) + "}");
         }
         return false;
     }
 
-    void run(sts_sitzung* s)
+    void run(sts_session* s)
     {
-        int state = STS_GETRENNT;
+        int state = STS_DISCONNECTED;
         int ending = 0;   // 1 broken off, 2 orderly: an existing connection has ended
         if (connect(s))
         {
             state = greet(s);
-            if (state == STS_VERBUNDEN)
+            if (state == STS_CONNECTED)
             {
-                s->state = STS_VERBUNDEN;
+                s->state = STS_CONNECTED;
                 reportNewActions(s);
                 reportStates(s);
                 const bool orderly = read(s);
-                if (!s->ending) ending = orderly ? 2 : 1;   // not for our own sts_schliesse()
-                state = STS_GETRENNT;
+                if (!s->ending) ending = orderly ? 2 : 1;   // not for our own sts_close()
+                state = STS_DISCONNECTED;
             }
         }
         closeChannel(s);
         void (*wake)(void*) = nullptr;
-        void* nutzer = nullptr;
+        void* user = nullptr;
         {
             const std::lock_guard<std::mutex> lock(s->m);
             s->pending.clear();
             wake = s->wake;
-            nutzer = s->wakeUser;
+            user = s->wakeUser;
         }
         s->state = state;
         if (ending != 0)
         {
-            // Delivered in the thread of the application: sts_pumpe() calls the callback of sts_bei_ende.
+            // Delivered in the thread of the application: sts_pump() calls the callback of sts_on_end.
             s->endPending = ending;
-            if (wake) wake(nutzer);
+            if (wake) wake(user);
         }
     }
 }
 
 extern "C" {
 
-void sts_fassung(uint16_t* s_major, uint16_t* s_minor, uint16_t* p_major_min, uint16_t* p_major_max,
-                 const char** produkt)
+void sts_version(uint16_t* s_major, uint16_t* s_minor, uint16_t* p_major_min, uint16_t* p_major_max,
+                 const char** product)
 {
     if (s_major) *s_major = STS_S_MAJOR;
     if (s_minor) *s_minor = STS_S_MINOR;
     if (p_major_min) *p_major_min = STS_P_MAJOR;
     if (p_major_max) *p_major_max = STS_P_MAJOR;
-    if (produkt) *produkt = STS_PRODUKT;
+    if (product) *product = STS_PRODUCT;
 }
 
-sts_status sts_oeffne(const sts_konfig* k, sts_sitzung** s)
+sts_status sts_open(const sts_config* k, sts_session** s)
 {
     try
     {
         t_openError.clear();
         if (s) *s = nullptr;
-        if (!k || !s || k->groesse < sizeof(sts_konfig) || !k->anwendung || !*k->anwendung)
+        if (!k || !s || k->size < sizeof(sts_config) || !k->application || !*k->application)
         {
-            t_openError = "sts_oeffne: Konfiguration fehlt oder nennt keine Anwendung";
-            return STS_UNGUELTIG;
+            t_openError = "sts_open: the configuration is missing or names no application";
+            return STS_INVALID;
         }
         if (k->s_major != STS_S_MAJOR || k->s_minor > STS_S_MINOR)
         {
-            t_openError = "Schnittstelle S passt nicht: die Anwendung ist mit " + std::to_string(k->s_major) + "."
-                           + std::to_string(k->s_minor) + " übersetzt, die DLL bietet " + std::to_string(STS_S_MAJOR)
+            t_openError = "interface S does not fit: the application is compiled with " + std::to_string(k->s_major) + "."
+                           + std::to_string(k->s_minor) + ", the DLL offers " + std::to_string(STS_S_MAJOR)
                            + "." + std::to_string(STS_S_MINOR);
-            return STS_UNVERTRAEGLICH;
+            return STS_INCOMPATIBLE;
         }
-        auto* fresh = new sts_sitzung;
-        fresh->anwendung = k->anwendung;
+        auto* fresh = new sts_session;
+        fresh->application = k->application;
         fresh->version = k->version ? k->version : "";
-        fresh->projectFile = k->projekt_datei ? k->projekt_datei : "";
+        fresh->projectFile = k->project_file ? k->project_file : "";
         *s = fresh;
         return STS_OK;
     }
     catch (...)
     {
-        return STS_FEHLER;
+        return STS_ERROR;
     }
 }
 
-sts_status sts_melde_aktion(sts_sitzung* s, const sts_aktion* a)
+sts_status sts_register_action(sts_session* s, const sts_action* a)
 {
     try
     {
-        if (!s) return STS_UNGUELTIG;
-        if (!a || a->groesse < sizeof(sts_aktion) || !a->rueckruf || !isValidName(a->name))
+        if (!s) return STS_INVALID;
+        if (!a || a->size < sizeof(sts_action) || !a->callback || !isValidName(a->name))
         {
-            setError(s, "sts_melde_aktion: Name nur aus [a-z0-9_.], Rückruf und Größe müssen gesetzt sein");
-            return STS_UNGUELTIG;
+            setError(s, "sts_register_action: name only from [a-z0-9_.]; callback and size must be set");
+            return STS_INVALID;
         }
-        const bool both = (a->schalter & STS_FRAGT_NACH) && (a->schalter & STS_WARTET_AUF_MENSCH);
+        const bool both = (a->flags & STS_ASKS_FIRST) && (a->flags & STS_WAITS_FOR_HUMAN);
         {
             const std::lock_guard<std::mutex> lock(s->m);
             bool duplicate = false;
             for (const Action& existing : s->actions) duplicate = duplicate || existing.name == a->name;
             if (duplicate || both)
             {
-                s->error = duplicate ? std::string("Aktion schon angemeldet: ") + a->name
-                                    : std::string("Aktion trägt STS_FRAGT_NACH und STS_WARTET_AUF_MENSCH zugleich: ")
+                s->error = duplicate ? std::string("action already registered: ") + a->name
+                                    : std::string("action carries STS_ASKS_FIRST and STS_WAITS_FOR_HUMAN at once: ")
                                           + a->name;
-                return STS_UNGUELTIG;
+                return STS_INVALID;
             }
             Action fresh;
             fresh.name = a->name;
-            fresh.beschreibung = a->beschreibung ? a->beschreibung : "";
-            fresh.parameter = a->parameter ? a->parameter : "";
-            fresh.schalter = a->schalter;
-            fresh.rueckruf = a->rueckruf;
-            fresh.nutzer = a->nutzer;
+            fresh.description = a->description ? a->description : "";
+            fresh.parameters = a->parameters ? a->parameters : "";
+            fresh.flags = a->flags;
+            fresh.callback = a->callback;
+            fresh.user = a->user;
             s->actions.push_back(std::move(fresh));
         }
-        if (s->state == STS_VERBUNDEN) reportNewActions(s);
+        if (s->state == STS_CONNECTED) reportNewActions(s);
         return STS_OK;
     }
     catch (...)
     {
-        return STS_FEHLER;
+        return STS_ERROR;
     }
 }
 
-void sts_setze_wecker(sts_sitzung* s, void (*wake)(void* nutzer), void* nutzer)
+void sts_set_waker(sts_session* s, void (*wake)(void* user), void* user)
 {
     if (!s) return;
     const std::lock_guard<std::mutex> lock(s->m);
     s->wake = wake;
-    s->wakeUser = nutzer;
+    s->wakeUser = user;
 }
 
-sts_status sts_verbinde(sts_sitzung* s)
+sts_status sts_connect(sts_session* s)
 {
     try
     {
-        if (!s) return STS_UNGUELTIG;
+        if (!s) return STS_INVALID;
         const int z = s->state;
-        if (z == STS_VERBINDET || z == STS_VERBUNDEN) return STS_OK;
+        if (z == STS_CONNECTING || z == STS_CONNECTED) return STS_OK;
         if (s->worker.joinable()) s->worker.join();
         s->ending = false;
         s->broken = false;
-        s->state = STS_VERBINDET;
+        s->state = STS_CONNECTING;
         s->worker = std::thread(run, s);
         return STS_OK;
     }
     catch (...)
     {
-        s->state = STS_GETRENNT;
-        return STS_FEHLER;
+        s->state = STS_DISCONNECTED;
+        return STS_ERROR;
     }
 }
 
-int sts_pumpe(sts_sitzung* s)
+int sts_pump(sts_session* s)
 {
     if (!s) return 0;
     // At most one callback at a time: a call from within a callback carries out nothing.
@@ -554,22 +558,22 @@ int sts_pumpe(sts_sitzung* s)
     int count = 0;
     try
     {
-        // S 1.1: the end of the connection, once per end.
+        // The end of the connection, once per end.
         const int ending = s->endPending.exchange(0);
         if (ending != 0)
         {
             void (*callback)(void*, int) = nullptr;
-            void* nutzer = nullptr;
+            void* user = nullptr;
             {
                 const std::lock_guard<std::mutex> lock(s->m);
                 callback = s->endCallback;
-                nutzer = s->endUser;
+                user = s->endUser;
             }
             if (callback)
             {
                 try
                 {
-                    callback(nutzer, ending == 2 ? 1 : 0);
+                    callback(user, ending == 2 ? 1 : 0);
                 }
                 catch (...)
                 {
@@ -579,32 +583,32 @@ int sts_pumpe(sts_sitzung* s)
         for (;;)
         {
             Call call;
-            sts_rueckruf rueckruf = nullptr;
-            void* nutzer = nullptr;
+            sts_callback callback = nullptr;
+            void* user = nullptr;
             {
                 const std::lock_guard<std::mutex> lock(s->m);
                 if (s->pending.empty()) break;
                 call = std::move(s->pending.front());
                 s->pending.pop_front();
                 for (const Action& a : s->actions)
-                    if (a.name == call.action) { rueckruf = a.rueckruf; nutzer = a.nutzer; }
+                    if (a.name == call.action) { callback = a.callback; user = a.user; }
             }
-            sts_antwort answer;
-            sts_status st = STS_UNBEKANNT;
-            if (!rueckruf) answer.text = "diese Aktion kennt die Anwendung nicht: " + call.action;
+            sts_reply answer;
+            sts_status st = STS_UNKNOWN;
+            if (!callback) answer.text = "the application does not know this action: " + call.action;
             else
             {
                 try
                 {
-                    st = rueckruf(nutzer, call.action.c_str(), call.arguments.c_str(), &answer);
+                    st = callback(user, call.action.c_str(), call.arguments.c_str(), &answer);
                 }
                 catch (...)
                 {
-                    st = STS_FEHLER;
-                    answer.text = "Ausnahme im Rückruf der Aktion";
+                    st = STS_ERROR;
+                    answer.text = "exception in the callback of the action";
                 }
             }
-            send(s, "{\"nachricht\":\"antwort\",\"id\":" + call.id + ",\"status\":\"" + statusWord(st)
+            send(s, "{\"message\":\"reply\",\"id\":" + call.id + ",\"status\":\"" + statusWord(st)
                          + "\",\"text\":" + json::quoted(answer.text) + "}");
             ++count;
         }
@@ -616,7 +620,7 @@ int sts_pumpe(sts_sitzung* s)
     return count;
 }
 
-void sts_antwort_text(sts_antwort* answer, const char* text)
+void sts_set_reply_text(sts_reply* answer, const char* text)
 {
     try
     {
@@ -627,30 +631,30 @@ void sts_antwort_text(sts_antwort* answer, const char* text)
     }
 }
 
-sts_status sts_melde(sts_sitzung* s, const char* text)
+sts_status sts_notify(sts_session* s, const char* text)
 {
     try
     {
-        if (!s) return STS_UNGUELTIG;
-        if (s->state != STS_VERBUNDEN) return STS_KEIN_TESTER;
-        return send(s, "{\"nachricht\":\"meldung\",\"text\":" + json::quoted(text ? text : "") + "}") ? STS_OK
-                                                                                                         : STS_FEHLER;
+        if (!s) return STS_INVALID;
+        if (s->state != STS_CONNECTED) return STS_NO_TESTER;
+        return send(s, "{\"message\":\"notice\",\"text\":" + json::quoted(text ? text : "") + "}") ? STS_OK
+                                                                                                         : STS_ERROR;
     }
     catch (...)
     {
-        return STS_FEHLER;
+        return STS_ERROR;
     }
 }
 
-sts_status sts_melde_zustand(sts_sitzung* s, const char* name, int standing, const char* text)
+sts_status sts_report_state(sts_session* s, const char* name, int standing, const char* text)
 {
     try
     {
-        if (!s) return STS_UNGUELTIG;
+        if (!s) return STS_INVALID;
         if (!isValidName(name))
         {
-            setError(s, "sts_melde_zustand: Name nur aus [a-z0-9_.]");
-            return STS_UNGUELTIG;
+            setError(s, "sts_report_state: name only from [a-z0-9_.]");
+            return STS_INVALID;
         }
         const std::string t = text ? text : "";
         {
@@ -658,29 +662,29 @@ sts_status sts_melde_zustand(sts_sitzung* s, const char* name, int standing, con
             s->states[name] = { standing != 0, t };
         }
         // Without a connection it is only remembered; it is sent after connecting.
-        if (s->state == STS_VERBUNDEN) send(s, stateMessage(name, standing != 0, t));
+        if (s->state == STS_CONNECTED) send(s, stateMessage(name, standing != 0, t));
         return STS_OK;
     }
     catch (...)
     {
-        return STS_FEHLER;
+        return STS_ERROR;
     }
 }
 
-void sts_bei_ende(sts_sitzung* s, void (*ending)(void* nutzer, int orderly), void* nutzer)
+void sts_on_end(sts_session* s, void (*ending)(void* user, int orderly), void* user)
 {
     if (!s) return;
     const std::lock_guard<std::mutex> lock(s->m);
     s->endCallback = ending;
-    s->endUser = nutzer;
+    s->endUser = user;
 }
 
-int sts_zustand(sts_sitzung* s)
+int sts_state(sts_session* s)
 {
-    return s ? s->state.load() : STS_GETRENNT;
+    return s ? s->state.load() : STS_DISCONNECTED;
 }
 
-const char* sts_letzter_fehler(sts_sitzung* s)
+const char* sts_last_error(sts_session* s)
 {
     if (!s) return t_openError.c_str();
     try
@@ -694,10 +698,10 @@ const char* sts_letzter_fehler(sts_sitzung* s)
     return s->errorOut.c_str();
 }
 
-void sts_schliesse(sts_sitzung* s)
+void sts_close(sts_session* s)
 {
     if (!s) return;
-    if (s->state == STS_VERBUNDEN) send(s, "{\"nachricht\":\"tschuess\"}");
+    if (s->state == STS_CONNECTED) send(s, "{\"message\":\"goodbye\"}");
     s->ending = true;
     if (s->worker.joinable()) s->worker.join();
     delete s;

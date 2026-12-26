@@ -13,9 +13,16 @@ own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-th
   [Integration Guide](docs/Integration_Guide.md), [templates/](templates/) for applications, an
   example project in [examples/project/](examples/project/), [Releasing](docs/Releasing.md)
   (replaces `docs/GitHub_Einrichtung.md`). `beispiele/` is now `examples/`.
-- Code in English: file names, identifiers and comments of the tool, the inside of the DLL, the self-test
-  applications and the git hook. Interface S, protocol P, file formats, command line and the texts in the
-  window are unchanged.
+- Code in English: file names, identifiers and comments of the tool, the DLL, the self-test applications
+  and the git hook. The texts in the window are unchanged.
+- **Interface S 2.0:** English names for headers, classes, calls and flags (`sichttest_control_qt.hpp`,
+  `sichttest::Control::load`, `STS_ASKS_FIRST`, define `SICHTTEST_AVAILABLE`); the calls are those of S 1.1. The
+  DLL is `SichttestControl2.dll` and gives its reasons in English. Applications change when they raise their pin
+  ([table](docs/Integration_Guide.md#from-s-1-up-to-v040-to-s-2)).
+- **Protocol P 2.0:** English names for messages, fields, flags and status. The tester speaks P 1 and P 2, so
+  applications with v0.2.0 to v0.4.0 keep working ([Specification §4.1](docs/Specification.md#41-the-german-form-p-1)).
+  Applications with P 2 receive `value` and `resumed` instead of `wert` and `fortgesetzt`. A tester up to v0.4.0
+  refuses an application with P 2 and names the reason.
 - **Project file and lists in English:** `sichttest.project.json` (`schema` 2) with `application`, `lists`,
   `mapping`, …; `*.testprotocol.json`; `` `action: …` ``, `**Application:**` and **Prepare** in Markdown. The
   German form is still read, file names included; existing files need no change

@@ -6,8 +6,9 @@
 > Abweichung gilt sie. Dieses Dokument legt fest, wie das Werkzeug `Sichttest.exe` eine geprüfte
 > Anwendung steuert: die C-Schnittstelle **S** der DLL, das Protokoll **P** zwischen DLL und
 > Werkzeug, die Regeln der Versionen, die Listenformate, die Projektdatei, das Laden und das Paket.
-> Es beschreibt die Produktversion **v0.4.0**, die Schnittstelle **S 1.1** und das Protokoll
-> **P 1.1**, dazu, was das Changelog als unveröffentlicht führt.
+> Es beschreibt die Schnittstelle **S 2.0** und das Protokoll **P 2.0**, also die Produktversion
+> **v0.4.0** und dazu, was das Changelog als unveröffentlicht führt; v0.4.0 selbst hat S 1.1 und
+> P 1.1, dasselbe mit deutschen Namen (§4.1).
 >
 > Eine Anwendung Schritt für Schritt anbinden: [Integration_Guide.de.md](Integration_Guide.de.md).
 > Vorlagen: [templates/](../templates/). Was je Version dazukam: [CHANGELOG.de.md](../CHANGELOG.de.md).
@@ -33,10 +34,10 @@
 ```
  Sichttest.exe (Qt, eigener Prozess)            Anwendung.exe --testing (ihr eigenes Qt)
  ┌───────────────────────────────┐              ┌──────────────────────────────────────────┐
- │ Listen, Bewertung, Log, Report│   Kanal      │ SichttestSteuerung1.dll  (kein Qt)        │
+ │ Listen, Bewertung, Log, Report│   Kanal      │ SichttestControl2.dll  (kein Qt)        │
  │ Aktionen einer Liste auslösen │◄────────────►│   Kanal, Rahmen, Warteschlange            │
  │ lauscht (Server)              │ Protokoll P  │ ───────── C-Schnittstelle S ───────────── │
- └───────────────────────────────┘              │ Kopf sichttest_steuerung.h (+ .hpp, Qt)   │
+ └───────────────────────────────┘              │ Kopf sichttest_control.h (+ .hpp, Qt)   │
                                                 │   in der Anwendung übersetzt              │
                                                 │ Aktionen der Anwendung (Name → Funktion)  │
                                                 └──────────────────────────────────────────┘
@@ -45,10 +46,10 @@
 | Teil | Gehört | Inhalt |
 |---|---|---|
 | `Sichttest.exe` | diesem Projekt | Listen, Bewertung, Testlog, Report; Kanal (lauscht), Aktionen auslösen, Handgriff als Text zeigen |
-| `SichttestSteuerung<S>.dll` | diesem Projekt | Kanal, Protokoll P, Warteschlange; **kein Qt, keine C++-Typen an der Grenze** |
-| `sichttest_steuerung.h` | diesem Projekt | die C-Schnittstelle S (einzige verbindliche Grenze) |
-| `sichttest_steuerung.hpp` | diesem Projekt | kleiner Kopf für C++: lädt die DLL zur Laufzeit, RAII, Lambdas als Aktionen; **wird in der Anwendung übersetzt** |
-| `sichttest_steuerung_qt.hpp` | diesem Projekt | Zusatz für Qt: stellt die Rückrufe im GUI-Thread zu, `QString`/`QJsonObject`-Bequemlichkeit; ebenfalls in der Anwendung übersetzt |
+| `SichttestControl<S>.dll` | diesem Projekt | Kanal, Protokoll P, Warteschlange; **kein Qt, keine C++-Typen an der Grenze** |
+| `sichttest_control.h` | diesem Projekt | die C-Schnittstelle S (einzige verbindliche Grenze) |
+| `sichttest_control.hpp` | diesem Projekt | kleiner Kopf für C++: lädt die DLL zur Laufzeit, RAII, Lambdas als Aktionen; **wird in der Anwendung übersetzt** |
+| `sichttest_control_qt.hpp` | diesem Projekt | Zusatz für Qt: stellt die Rückrufe im GUI-Thread zu, `QString`/`QJsonObject`-Bequemlichkeit; ebenfalls in der Anwendung übersetzt |
 | Listenformate, Format der Projektdatei | diesem Projekt | §6, §7 |
 | Aktionen (Namen, Wirkung, Schalter) | jeder Anwendung | werden zur Laufzeit angemeldet |
 | Projektdatei, Listen, Gewichtungsdateien | jeder Anwendung | im Repo der Anwendung |
@@ -61,86 +62,86 @@ die Anwendung übergibt, kopiert die DLL sofort); jede Struktur beginnt mit ihre
 in einer kleinen Fassung wachsen kann; kein Aufruf wirft.
 
 ```c
-#define STS_S_MAJOR 1          /* Fassung der Schnittstelle S, mit der die Anwendung übersetzt ist */
-#define STS_S_MINOR 1          /* 1.1: sts_melde_zustand, sts_bei_ende */
+#define STS_S_MAJOR 2          /* Fassung der Schnittstelle S, mit der die Anwendung übersetzt ist */
+#define STS_S_MINOR 0          /* 2.0: englische Namen; die Aufrufe sind die von S 1.1 */
 
-typedef struct sts_sitzung sts_sitzung;        /* undurchsichtig */
-typedef struct sts_antwort sts_antwort;        /* undurchsichtig, lebt nur im Rückruf */
+typedef struct sts_session sts_session;       /* undurchsichtig */
+typedef struct sts_reply sts_reply;           /* undurchsichtig, lebt nur im Rückruf */
 
 typedef enum {
     STS_OK = 0,            /* erledigt */
-    STS_FEHLER = 1,        /* Aktion bekannt, aber gescheitert (Text sagt, warum) */
-    STS_UNBEKANNT = 2,     /* diese Aktion kennt die Anwendung nicht */
-    STS_UNGUELTIG = 3,     /* Argumente passen nicht */
-    STS_UNVERTRAEGLICH = 4,/* Fassung S oder P passt nicht */
-    STS_KEIN_TESTER = 5    /* kein Tester erreichbar */
+    STS_ERROR = 1,         /* Aktion bekannt, aber gescheitert (Text sagt, warum) */
+    STS_UNKNOWN = 2,       /* diese Aktion kennt die Anwendung nicht */
+    STS_INVALID = 3,       /* Argumente passen nicht */
+    STS_INCOMPATIBLE = 4,  /* Fassung S oder P passt nicht */
+    STS_NO_TESTER = 5      /* kein Tester erreichbar */
 } sts_status;
 
-/* Rückruf einer Aktion. Läuft im Thread, der sts_pumpe() ruft — also im GUI-Thread. */
-typedef sts_status (*sts_rueckruf)(void* nutzer,
-                                   const char* aktion,          /* Name, wie angemeldet */
-                                   const char* argumente_json,  /* JSON-Objekt, UTF-8 */
-                                   sts_antwort* antwort);       /* Text für den Tester */
+/* Rückruf einer Aktion. Läuft im Thread, der sts_pump() ruft — also im GUI-Thread. */
+typedef sts_status (*sts_callback)(void* user,
+                                   const char* action,          /* Name, wie angemeldet */
+                                   const char* arguments_json,  /* JSON-Objekt, UTF-8 */
+                                   sts_reply* reply);           /* Text für den Tester */
 
 typedef struct {
-    uint32_t     groesse;        /* sizeof(sts_aktion) */
+    uint32_t     size;           /* sizeof(sts_action) */
     const char*  name;           /* [a-z0-9_.], gehört der Anwendung */
-    const char*  beschreibung;   /* ein Satz, erscheint im Tester */
-    const char*  parameter;      /* Hinweis: "datei=<pfad>" o. ä., frei */
-    uint32_t     schalter;       /* STS_FRAGT_NACH | STS_NUR_ERSTLAUF | STS_WARTET_AUF_MENSCH |
-                                    STS_BEENDET_ANWENDUNG, s. u. */
-    sts_rueckruf rueckruf;
-    void*        nutzer;
-} sts_aktion;
+    const char*  description;    /* ein Satz, erscheint im Tester */
+    const char*  parameters;     /* Hinweis: "datei=<pfad>" o. ä., frei */
+    uint32_t     flags;          /* STS_ASKS_FIRST | STS_FIRST_RUN_ONLY | STS_WAITS_FOR_HUMAN |
+                                    STS_ENDS_APPLICATION, s. u. */
+    sts_callback callback;
+    void*        user;
+} sts_action;
 
 typedef struct {
-    uint32_t    groesse;         /* sizeof(sts_konfig) */
+    uint32_t    size;            /* sizeof(sts_config) */
     uint16_t    s_major, s_minor;/* STS_S_MAJOR / STS_S_MINOR der Anwendung */
-    const char* anwendung;       /* "MeineAnwendung" — der Name, den Listen und Projektdatei nennen */
+    const char* application;     /* "MeineAnwendung" — der Name, den Listen und Projektdatei nennen */
     const char* version;         /* Version der Anwendung, landet im Testlog */
-    const char* projekt_datei;   /* optional: Pfad zur Projektdatei in einem Ordner .sichttest; sonst Suchregel §7 */
-} sts_konfig;
+    const char* project_file;    /* optional: Pfad zur Projektdatei in einem Ordner .sichttest; sonst Suchregel §7 */
+} sts_config;
 
 /* Fassungen der DLL, ohne Sitzung abfragbar. */
-void       sts_fassung(uint16_t* s_major, uint16_t* s_minor,
+void       sts_version(uint16_t* s_major, uint16_t* s_minor,
                        uint16_t* p_major_min, uint16_t* p_major_max,
-                       const char** produkt);                 /* "0.4.0" = Tag des Repos ohne v */
+                       const char** product);                 /* "0.4.0" = Tag des Repos ohne v */
 
 /* Sitzung anlegen; prüft S (§5). Öffnet noch nichts. Scheitert es, gibt es keine Sitzung;
-   den Grund nennt dann sts_letzter_fehler(NULL). */
-sts_status sts_oeffne(const sts_konfig* k, sts_sitzung** s);
+   den Grund nennt dann sts_last_error(NULL). */
+sts_status sts_open(const sts_config* config, sts_session** session);
 /* Aktion anmelden; vor oder nach dem Verbinden (später Angemeldetes wird nachgemeldet). */
-sts_status sts_melde_aktion(sts_sitzung* s, const sts_aktion* a);
+sts_status sts_register_action(sts_session* session, const sts_action* action);
 /* Wecker: wird aus dem Lesethread der DLL gerufen, sobald etwas wartet. Darf nur
    einen Anstoß in den GUI-Thread stellen (z. B. ein Ereignis posten). */
-void       sts_setze_wecker(sts_sitzung* s, void (*wecker)(void* nutzer), void* nutzer);
+void       sts_set_waker(sts_session* session, void (*waker)(void* user), void* user);
 /* Mit dem Tester verbinden; startet ihn, falls keiner lauscht. Kehrt sofort zurück,
    das Ergebnis kommt über den Zustand. */
-sts_status sts_verbinde(sts_sitzung* s);
+sts_status sts_connect(sts_session* session);
 /* Im GUI-Thread: wartende Aufrufe ausführen (Rückrufe laufen HIER). Liefert die Zahl. */
-int        sts_pumpe(sts_sitzung* s);
+int        sts_pump(sts_session* session);
 /* Text zur Antwort legen (nur im Rückruf). */
-void       sts_antwort_text(sts_antwort* antwort, const char* text);
+void       sts_set_reply_text(sts_reply* reply, const char* text);
 /* Freie Meldung an den Tester, erscheint dort in der Statuszeile und im Log. */
-sts_status sts_melde(sts_sitzung* s, const char* text);
-/* Ab S 1.1. Einen benannten Zustand melden, den die Anwendung herstellt und wieder abräumt
-   (etwa eine Test-Datenbank). name: [a-z0-9_.]; steht: 0 oder 1; text: frei, darf NULL sein.
-   Jederzeit erlaubt, auch vor sts_verbinde(): die DLL merkt sich den letzten Stand je Name
+sts_status sts_notify(sts_session* session, const char* text);
+/* Einen benannten Zustand melden, den die Anwendung herstellt und wieder abräumt
+   (etwa eine Test-Datenbank). name: [a-z0-9_.]; standing: 0 oder 1; text: frei, darf NULL sein.
+   Jederzeit erlaubt, auch vor sts_connect(): die DLL merkt sich den letzten Stand je Name
    und schickt ihn bei jeder Änderung und nach jedem Verbinden. */
-sts_status sts_melde_zustand(sts_sitzung* s, const char* name, int steht, const char* text);
-/* Ab S 1.1. Rückruf, wenn eine bestehende Verbindung zum Tester endet. geordnet = 1: der
-   Tester wurde geschlossen; 0: Abriss. Läuft wie eine Aktion in sts_pumpe(). Die DLL
+sts_status sts_report_state(sts_session* session, const char* name, int standing, const char* text);
+/* Rückruf, wenn eine bestehende Verbindung zum Tester endet. orderly = 1: der
+   Tester wurde geschlossen; 0: Abriss. Läuft wie eine Aktion in sts_pump(). Die DLL
    verbindet danach nicht von selbst neu. */
-void       sts_bei_ende(sts_sitzung* s, void (*ende)(void* nutzer, int geordnet), void* nutzer);
+void       sts_on_end(sts_session* session, void (*callback)(void* user, int orderly), void* user);
 /* 0 = getrennt, 1 = verbindet, 2 = verbunden, 3 = abgelehnt (Fassung). */
-int        sts_zustand(sts_sitzung* s);
+int        sts_state(sts_session* session);
 /* Grund des letzten Fehlschlags dieser Sitzung. Der Text bleibt stehen, bis ein neuer
    Fehlschlag ihn ersetzt; ein Erfolg leert ihn nicht. Aussagekräftig ist er nur unmittelbar
    nach einem Aufruf, der einen Fehler gemeldet hat, oder solange der Zustand getrennt oder
    abgelehnt ist. */
-const char* sts_letzter_fehler(sts_sitzung* s);
-/* Schreibt wartende Antworten und `tschuess` noch hinaus (höchstens 2 s), dann Ende. */
-void       sts_schliesse(sts_sitzung* s);
+const char* sts_last_error(sts_session* session);
+/* Schreibt wartende Antworten und `goodbye` noch hinaus (höchstens 2 s), dann Ende. */
+void       sts_close(sts_session* session);
 ```
 
 **Was nicht in der Schnittstelle steht:** Pfade zu Listen, Ablage, Gewichtung, der Ort des Testers
@@ -153,70 +154,69 @@ Schnittstelle, und ein neuer Listenordner keine Übersetzung.
 
 | Schalter | Bedeutung | Was der Tester tut |
 |---|---|---|
-| `STS_FRAGT_NACH` | verändert Zustand, der verloren gehen kann (Tabs schließen, Ungespeichertes verwerfen), fragt aber **nicht selbst** | fragt vorher, einmal je Vorbereitung — auch beim Fortsetzen. Die Rückfrage trägt den Haken „In dieser Sitzung nicht mehr fragen“: gesetzt und mit Ja beantwortet, fragt der Tester nicht mehr, bis er beendet wird; er gilt für alle Anwendungen und Listen |
-| `STS_NUR_ERSTLAUF` | räumt ab, statt herzustellen; gehört nur an den Anfang eines neuen Laufs | lässt die Aktion beim **Fortsetzen** eines Laufs aus (§6.4) |
-| `STS_WARTET_AUF_MENSCH` | die Aktion fragt **in der Anwendung** nach (Dialoge), ihre Dauer hängt am Menschen | keine Frist; zeigt „wartet auf die Anwendung“ mit **Abbrechen** (der Tester wartet dann nicht weiter, eine späte Antwort wird verworfen) |
-| `STS_BEENDET_ANWENDUNG` | nach der Antwort endet die Anwendung oder startet neu | wertet das Ende der Verbindung nicht als Fehler, zeigt „Anwendung startet neu“ und wartet auf die neue Verbindung |
+| `STS_ASKS_FIRST` | verändert Zustand, der verloren gehen kann (Tabs schließen, Ungespeichertes verwerfen), fragt aber **nicht selbst** | fragt vorher, einmal je Vorbereitung — auch beim Fortsetzen. Die Rückfrage trägt den Haken „In dieser Sitzung nicht mehr fragen“: gesetzt und mit Ja beantwortet, fragt der Tester nicht mehr, bis er beendet wird; er gilt für alle Anwendungen und Listen |
+| `STS_FIRST_RUN_ONLY` | räumt ab, statt herzustellen; gehört nur an den Anfang eines neuen Laufs | lässt die Aktion beim **Fortsetzen** eines Laufs aus (§6.4) |
+| `STS_WAITS_FOR_HUMAN` | die Aktion fragt **in der Anwendung** nach (Dialoge), ihre Dauer hängt am Menschen | keine Frist; zeigt „wartet auf die Anwendung“ mit **Abbrechen** (der Tester wartet dann nicht weiter, eine späte Antwort wird verworfen) |
+| `STS_ENDS_APPLICATION` | nach der Antwort endet die Anwendung oder startet neu | wertet das Ende der Verbindung nicht als Fehler, zeigt „Anwendung startet neu“ und wartet auf die neue Verbindung |
 
-Eine Aktion trägt `STS_FRAGT_NACH` **oder** `STS_WARTET_AUF_MENSCH`, nie beide — gefragt wird an
+Eine Aktion trägt `STS_ASKS_FIRST` **oder** `STS_WAITS_FOR_HUMAN`, nie beide — gefragt wird an
 einer Stelle, dort, wo der Text stimmt.
 
 „Fragt vorher“ und „nur im ersten Lauf“ sind getrennt, weil sie nicht immer zusammenfallen: eine
 Aktion, die alle Tabs schließt, trägt beide; eine Aktion, die eine Vorlage lädt und dabei
-Ungespeichertes ersetzt, trägt `STS_FRAGT_NACH`, **ist** aber das Herstellen und muss beim
+Ungespeichertes ersetzt, trägt `STS_ASKS_FIRST`, **ist** aber das Herstellen und muss beim
 Fortsetzen laufen.
 
-**Kein Rückruf vor `sts_verbinde()`.** Vorher gibt es keine Verbindung und damit keinen Aufruf;
-danach laufen Rückrufe nur in `sts_pumpe()`. Die Anwendung bestimmt mit dem Zeitpunkt von
-`sts_verbinde()` also, ab wann sie gesteuert werden kann (etwa erst nach dem Wiederherstellen
+**Kein Rückruf vor `sts_connect()`.** Vorher gibt es keine Verbindung und damit keinen Aufruf;
+danach laufen Rückrufe nur in `sts_pump()`. Die Anwendung bestimmt mit dem Zeitpunkt von
+`sts_connect()` also, ab wann sie gesteuert werden kann (etwa erst nach dem Wiederherstellen
 ihres Startzustands).
 
 **Wiedereintritt.** Ein Rückruf darf einen modalen Dialog öffnen; der dreht die Ereignisschleife,
-und der Wecker stellt `sts_pumpe()` erneut zu, während der erste Rückruf noch läuft. Festgelegt:
-je Sitzung läuft **höchstens ein Rückruf zugleich**. Ein `sts_pumpe()` innerhalb eines Rückrufs
+und der Wecker stellt `sts_pump()` erneut zu, während der erste Rückruf noch läuft. Festgelegt:
+je Sitzung läuft **höchstens ein Rückruf zugleich**. Ein `sts_pump()` innerhalb eines Rückrufs
 führt nichts aus und liefert 0; was wartet, kommt nach dessen Ende an die Reihe (die DLL weckt
 dann erneut). Kein Aufruf wird zweimal ausgeführt. Der Tester schickt je Verbindung ohnehin nur
 einen Aufruf zur Zeit.
 
 **Rückrufe im GUI-Thread.** Die DLL liest den Kanal in einem eigenen Thread und legt jeden Aufruf
-in eine Warteschlange. Ausgeführt wird **nur** in `sts_pumpe()`, das die Anwendung in ihrem
+in eine Warteschlange. Ausgeführt wird **nur** in `sts_pump()`, das die Anwendung in ihrem
 GUI-Thread ruft. Damit sie nicht pollen muss, ruft die DLL den **Wecker**; der Qt-Kopf setzt ihn
-auf `QMetaObject::invokeMethod(…, Qt::QueuedConnection)`, sodass `sts_pumpe()` im nächsten
+auf `QMetaObject::invokeMethod(…, Qt::QueuedConnection)`, sodass `sts_pump()` im nächsten
 Durchlauf der Ereignisschleife läuft. Die DLL kennt dabei weder Qt noch eine Ereignisschleife.
 
-**So sieht es in einer Qt-Anwendung aus** (mit `sichttest_steuerung_qt.hpp`):
+**So sieht es in einer Qt-Anwendung aus** (mit `sichttest_control_qt.hpp`):
 
 ```cpp
 if (QCoreApplication::arguments().contains("--testing")) {
-    m_steuerung = sichttest::Steuerung::lade("MeineAnwendung", version);   // lädt die DLL, sonst leer
-    if (m_steuerung) {
-        m_steuerung->aktion("panel_zeigen", "Holt ein Panel nach vorn", "name=<Titel>",
-            [this](const QJsonObject& arg) -> sichttest::Ergebnis {
+    m_control = sichttest::Control::load("MeineAnwendung", version);   // lädt die DLL, sonst leer
+    if (m_control) {
+        m_control->registerAction("panel_zeigen", "Holt ein Panel nach vorn", "name=<Titel>",
+            [this](const QJsonObject& arg) -> sichttest::Result {
                 return zeigePanel(arg["name"].toString())
-                     ? sichttest::ok() : sichttest::fehler("kein Panel dieses Namens");
+                     ? sichttest::ok() : sichttest::error("kein Panel dieses Namens");
             });
-        m_steuerung->verbinde();
+        m_control->connect();
     }
 }
 ```
 
-**Die Klassen der Köpfe:** `sichttest::Sitzung` in `sichttest_steuerung.hpp` (ohne Qt; Aktionen
-als Lambdas, die die Argumente als JSON-Text bekommen) und `sichttest::Steuerung` in
-`sichttest_steuerung_qt.hpp` (Argumente als `QJsonObject`, Zustellung im GUI-Thread). Beide
-entstehen über `lade(anwendung, version, …)` und sind leer, wenn die DLL fehlt oder die Fassung
-nicht passt; beide kennen `aktion()`, `verbinde()`, `melde()`, `zustand()`, `letzterFehler()`,
-`fassung()` und ab S 1.1 `meldeZustand()` und `beiEnde()`. Ergebnisse baut man mit
-`sichttest::ok()`, `sichttest::fehler(text)` und `sichttest::ungueltig(text)`. Eine Ausnahme aus
-einer Aktion wird zum Status `fehler` mit ihrem Text.
+**Die Klassen der Köpfe:** `sichttest::Session` in `sichttest_control.hpp` (ohne Qt; Aktionen
+als Lambdas, die die Argumente als JSON-Text bekommen) und `sichttest::Control` in
+`sichttest_control_qt.hpp` (Argumente als `QJsonObject`, Zustellung im GUI-Thread). Beide
+entstehen über `load(application, version, …)` und sind leer, wenn die DLL fehlt oder die Fassung
+nicht passt; beide kennen `registerAction()`, `connect()`, `notify()`, `state()`, `lastError()`,
+`version()`, `reportState()` und `onEnd()`. Ergebnisse baut man mit
+`sichttest::ok()`, `sichttest::error(text)` und `sichttest::invalid(text)`. Eine Ausnahme aus
+einer Aktion wird zum Status `error` mit ihrem Text.
 
-**Zustände der Anwendung (S 1.1).** Was eine Anwendung herstellt und wieder abräumt, kennt nur sie
+**Zustände der Anwendung.** Was eine Anwendung herstellt und wieder abräumt, kennt nur sie
 selbst — eine Test-Datenbank kann aus einem alten Lauf noch stehen oder von Hand abgebaut sein.
-Deshalb meldet die Anwendung solche Zustände mit Namen (`sts_melde_zustand`, in den Köpfen
-`meldeZustand(name, steht, text)`), und der Tester führt keine eigene Vorstellung davon, was wahr
-ist. Über `sts_bei_ende` (`beiEnde`) erfährt sie, dass der Tester gegangen ist. Eine Anwendung, die
-mit den Köpfen S 1.0 übersetzt ist, läuft gegen die DLL S 1.1 unverändert weiter (§5).
+Deshalb meldet die Anwendung solche Zustände mit Namen (`sts_report_state`, in den Köpfen
+`reportState(name, standing, text)`), und der Tester führt keine eigene Vorstellung davon, was wahr
+ist. Über `sts_on_end` (`onEnd`) erfährt sie, dass der Tester gegangen ist.
 
-**Bewusst nicht in Fassung 1:** Aktionen, die erst später fertig werden (Antwort nach dem
+**Bewusst nicht enthalten:** Aktionen, die erst später fertig werden (Antwort nach dem
 Rückruf), Ereignisse der Anwendung als Bedingung eines Schritts. Beides lässt sich als kleine
 Fassung (neue Aufrufe) nachtragen.
 
@@ -229,22 +229,22 @@ Fassung (neue Aufrufe) nachtragen.
 - Der Tester überlebt Absturz und Neustart der Anwendung. Die neu gestartete Anwendung verbindet
   sich wieder, der Lauf geht beim selben Schritt weiter, ohne dass der Tester etwas über den
   Neustart wissen muss.
-- **Beenden:** Verabschiedet sich die Anwendung geordnet (`tschuess`) und hat sie den Tester
+- **Beenden:** Verabschiedet sich die Anwendung geordnet (`goodbye`) und hat sie den Tester
   gestartet (`--control`), zeigt der Tester unter der Statuszeile „Die Anwendung … wurde
   beendet“ mit dem Knopf **Tester beenden**. Er schließt nicht von selbst und fragt nicht modal;
   verbindet sich die Anwendung wieder, verschwindet der Hinweis. Kein Hinweis bei einem Abriss,
-  nach einer Aktion mit `STS_BEENDET_ANWENDUNG` und bei einem von Hand gestarteten Tester. Beendet
-  der Mensch den Tester, läuft die Anwendung weiter; sie erfährt es über `sts_bei_ende` (S 1.1).
+  nach einer Aktion mit `STS_ENDS_APPLICATION` und bei einem von Hand gestarteten Tester. Beendet
+  der Mensch den Tester, läuft die Anwendung weiter; sie erfährt es über `sts_on_end`.
 - Mehrere Anwendungen können zugleich verbunden sein; eine Liste nennt ihre Anwendung (§6), der
-  Tester wählt die Verbindung nach dem Namen aus `sts_konfig.anwendung`.
+  Tester wählt die Verbindung nach dem Namen aus `sts_config.application`.
 
 **Ablauf beim Start** (`Anwendung.exe --testing`):
 
-1. Anwendung lädt die DLL (§8), meldet ihre Aktionen an, ruft `sts_verbinde()`.
+1. Anwendung lädt die DLL (§8), meldet ihre Aktionen an, ruft `sts_connect()`.
 2. Die DLL sucht den Kanal des Testers. Lauscht keiner, startet sie `Sichttest.exe` (Suchregel
    §7.1) mit `--control` (bis v0.4.0 `--steuerung`, das der Tester weiter annimmt) und versucht es
    bis zu 10 s erneut.
-3. `hallo` → `willkommen` (oder `abgelehnt`). Aus `hallo` kennt der Tester den Pfad der Exe; von
+3. `hello` → `welcome` (oder `rejected`). Aus `hello` kennt der Tester den Pfad der Exe; von
    dort findet er die Projektdatei (§7) und öffnet deren Listen. Danach Aufrufe.
 
 Die DLL liest keine Projektdatei und kennt keine Pfade außer dem des Testers.
@@ -267,42 +267,64 @@ lauscht immer auf `sichttest-<Benutzer>`.
 
 **Rahmen:** 4 Byte Länge (little endian) + ein JSON-Objekt in UTF-8. Die DLL bringt dafür einen
 eigenen kleinen JSON-Leser mit; die Argumente einer Aktion reicht sie ungeprüft als Text weiter.
-Welche Nachricht ein Rahmen trägt, steht im Feld **`nachricht`** (`{"nachricht":"hallo", …}`).
+Welche Nachricht ein Rahmen trägt, steht im Feld **`message`** (`{"message":"hello", …}`).
 
 | Nachricht | Richtung | Inhalt |
 |---|---|---|
-| `hallo` | DLL → Tester | `p_min`, `p_max` (große Fassungen von P, die die DLL spricht), `s`, `produkt`, `anwendung`, `version`, `exe`, `pid`, `projekt_datei` (falls gesetzt), `aktionen[]` (`name`, `beschreibung`, `parameter`, `schalter[]`). Die Schalter stehen als **Wörter**: `fragt_nach`, `nur_erstlauf`, `wartet_auf_mensch`, `beendet_anwendung` |
-| `willkommen` | Tester → DLL | gewählte Fassung `p`, Produktversion des Testers als `tester` |
-| `abgelehnt` | Tester → DLL | Grund als Text (keine gemeinsame Fassung) |
-| `aktionen` | DLL → Tester | nachgemeldete Aktionen |
-| `aufruf` | Tester → DLL | `id`, `aktion`, `argumente{}`, `basis` (Root des Projekts nach §7, sonst der Ordner der Liste). Der Tester reicht jeden Wert **unverändert** durch, auch Pfade; aufgelöst wird in der Anwendung (die etwa nur Ziele unterhalb ihres Repos zulassen kann), `basis` ist nur ein Angebot |
-| `antwort` | DLL → Tester | `id`, `status` (`ok`, `fehler`, `unbekannt`, `ungueltig`), `text` |
-| `meldung` | DLL → Tester | freier Text |
-| `zustand` | DLL → Tester | ab P 1.1: `name`, `steht` (wahr/falsch), `text` — der letzte Stand eines Zustands, bei jeder Änderung und nach jedem Verbinden |
-| `tschuess` | beide | geordnetes Ende |
+| `hello` | DLL → Tester | `p_min`, `p_max` (große Fassungen von P, die die DLL spricht), `s`, `product`, `application`, `version`, `exe`, `pid`, `project_file` (falls gesetzt), `actions[]` (`name`, `description`, `parameters`, `flags[]`). Die Schalter stehen als **Wörter**: `asks_first`, `first_run_only`, `waits_for_human`, `ends_application` |
+| `welcome` | Tester → DLL | gewählte Fassung `p`, Produktversion des Testers als `tester` |
+| `rejected` | Tester → DLL | Grund als Text (keine gemeinsame Fassung) |
+| `actions` | DLL → Tester | nachgemeldete Aktionen |
+| `call` | Tester → DLL | `id`, `action`, `arguments{}`, `base` (Root des Projekts nach §7, sonst der Ordner der Liste). Der Tester reicht jeden Wert **unverändert** durch, auch Pfade; aufgelöst wird in der Anwendung (die etwa nur Ziele unterhalb ihres Repos zulassen kann), `base` ist nur ein Angebot |
+| `reply` | DLL → Tester | `id`, `status` (`ok`, `error`, `unknown`, `invalid`), `text` |
+| `notice` | DLL → Tester | freier Text |
+| `state` | DLL → Tester | `name`, `standing` (wahr/falsch), `text` — der letzte Stand eines Zustands, bei jeder Änderung und nach jedem Verbinden |
+| `goodbye` | beide | geordnetes Ende |
 
-Eine Nachricht, die die DLL nicht kennt, beantwortet sie mit `antwort`, Status `unbekannt` (mit der
+Eine Nachricht, die die DLL nicht kennt, beantwortet sie mit `reply`, Status `unknown` (mit der
 `id`, falls die Nachricht eine trug); der Tester überliest Unbekanntes (§5).
 
-**Gemeldet und ausgehandelt wird von P nur die große Fassung.** `sts_fassung`, `p_min` / `p_max`
-im `hallo` und `p=` in `VERSION` nennen sie als Spanne; die kleine Fassung steht allein im Kopf
-(`STS_P_MINOR`). Eine DLL, die P 1.1 spricht, meldet deshalb „1 bis 1“ — eine kleine Fassung
-ergänzt nur (hier die Nachricht `zustand`), und wer sie nicht kennt, überliest sie.
+**Gemeldet und ausgehandelt wird von P nur die große Fassung.** `sts_version`, `p_min` / `p_max`
+im `hello` und `p=` in `VERSION` nennen sie als Spanne; die kleine Fassung steht allein im Kopf
+(`STS_P_MINOR`). Eine DLL, die P 2.0 spricht, meldet deshalb „2 bis 2“ — eine kleine Fassung
+ergänzt nur (wie P 1.1 die Nachricht `state`), und wer sie nicht kennt, überliest sie.
 
 Der Tester wartet je Aufruf 10 s (in der Liste je Aktion änderbar); für Aktionen mit
-`STS_WARTET_AUF_MENSCH` gilt keine Frist (§3). Bleibt die Antwort aus, gilt §6.3: der Handgriff
+`STS_WAITS_FOR_HUMAN` gilt keine Frist (§3). Bleibt die Antwort aus, gilt §6.3: der Handgriff
 erscheint als Text, eine verspätete Antwort wird verworfen.
 
 **Vordergrund:** Vor jedem Aufruf erlaubt der Tester der Anwendung, sich nach vorn zu holen
-(`AllowSetForegroundWindow` mit der `pid` aus `hallo`) — sonst bliebe ein Dialog der Aktion
+(`AllowSetForegroundWindow` mit der `pid` aus `hello`) — sonst bliebe ein Dialog der Aktion
 hinter dem Tester. Nach vorn holen muss sich die Anwendung selbst.
+
+### 4.1 Die deutsche Form P 1
+
+Die DLLs bis v0.4.0 sprechen P 1. Es hat dieselben Nachrichten mit deutschen Namen; der Tester
+spricht es ebenfalls und arbeitet innen mit den Namen von P 2. Eine Anwendung mit P 1 bekommt nur
+die Namen von P 1.
+
+| P 2 | P 1 |
+|---|---|
+| Feld `message` | `nachricht` |
+| Nachrichten `hello`, `welcome`, `rejected`, `goodbye` | `hallo`, `willkommen`, `abgelehnt`, `tschuess` |
+| Nachrichten `actions`, `call`, `reply`, `notice`, `state` | `aktionen`, `aufruf`, `antwort`, `meldung`, `zustand` |
+| Felder `application`, `product`, `project_file`, `actions` | `anwendung`, `produkt`, `projekt_datei`, `aktionen` |
+| Felder `description`, `parameters`, `flags` | `beschreibung`, `parameter`, `schalter` |
+| Felder `action`, `arguments`, `base`, `standing`, `reason` | `aktion`, `argumente`, `basis`, `steht`, `grund` |
+| Schalter `asks_first`, `first_run_only`, `waits_for_human`, `ends_application` | `fragt_nach`, `nur_erstlauf`, `wartet_auf_mensch`, `beendet_anwendung` |
+| Status `error`, `unknown`, `invalid` | `fehler`, `unbekannt`, `ungueltig` |
+| Argumente vom Tester: `value` (Wert ohne Schlüssel), `resumed` (§7) | `wert`, `fortgesetzt` |
+
+Alle anderen Argumente gehören der Anwendung und sind in beiden gleich. Damit beide Seiten einander
+im Klartext ablehnen können, trägt `hello` zusätzlich `nachricht` und `anwendung`, `rejected`
+zusätzlich `nachricht` und `grund`.
 
 ## 5. Drei Nummern, zwei davon werden geprüft
 
 | Nummer | Wo sie steht | Wann geprüft | Von wem |
 |---|---|---|---|
-| **P** — Protokoll Tester ↔ DLL, `groß.klein` | in Tester und DLL einkompiliert | beim Verbinden (`hallo`) | Tester |
-| **S** — Schnittstelle DLL ↔ Anwendung, `groß.klein` | `STS_S_MAJOR/MINOR` im Kopf, also in der Anwendung; in der DLL; die große Nummer zusätzlich **im Dateinamen** `SichttestSteuerung1.dll` | beim Laden (`sts_oeffne`) | DLL |
+| **P** — Protokoll Tester ↔ DLL, `groß.klein` | in Tester und DLL einkompiliert | beim Verbinden (`hello`) | Tester |
+| **S** — Schnittstelle DLL ↔ Anwendung, `groß.klein` | `STS_S_MAJOR/MINOR` im Kopf, also in der Anwendung; in der DLL; die große Nummer zusätzlich **im Dateinamen** `SichttestControl2.dll` | beim Laden (`sts_open`) | DLL |
 | **Produkt** — Tag des Repos, etwa `v0.4.0` | `Solution.json`, Git-Tag | gar nicht zur Laufzeit; das ist der **Pin** der Anwendung | — |
 
 **Was die große, was die kleine Nummer ändert**
@@ -311,22 +333,22 @@ hinter dem Tester. Nach vorn holen muss sich die Anwendung selbst.
   Nachrichten, neue Felder. S: neue Aufrufe, neue Felder am Ende einer Struktur, neue Statuswerte.
 - **Große Nummer**: etwas Bestehendes ändert Form oder Bedeutung oder fällt weg.
 - Pflicht dazu, auf beiden Seiten: unbekannte Felder werden überlesen; eine unbekannte Nachricht
-  wird mit `unbekannt` beantwortet, nie mit einem Abbruch.
+  wird mit `unknown` beantwortet, nie mit einem Abbruch.
 
 **Regel zur Verträglichkeit**
 
 - **S:** Die DLL nimmt eine Anwendung an, wenn die große Nummer gleich ist und die kleine der
-  Anwendung nicht über der der DLL liegt. Sonst `STS_UNVERTRAEGLICH` mit Klartext
-  (`sts_letzter_fehler`); die Anwendung läuft ohne Steuerung weiter. Durch die große Nummer im
+  Anwendung nicht über der der DLL liegt. Sonst `STS_INCOMPATIBLE` mit Klartext
+  (`sts_last_error`); die Anwendung läuft ohne Steuerung weiter. Durch die große Nummer im
   Dateinamen kann eine unverträgliche DLL gar nicht erst geladen werden.
 - **P:** Der **Tester** trägt die Last, denn er ist der Teil, der einmal je Rechner aktuell
   gehalten wird, während jede Anwendung ihren eigenen, älteren Pin hat. Er spricht die aktuelle
   große Fassung und die vorige. Gewählt wird die höchste gemeinsame.
-  - Gegenstelle **älter**, gleiche große Fassung: was ihr fehlt, antwortet sie mit `unbekannt`;
+  - Gegenstelle **älter**, gleiche große Fassung: was ihr fehlt, antwortet sie mit `unknown`;
     der Tester zeigt den Handgriff als Text.
-  - Gegenstelle **älter als die vorige große Fassung**: `abgelehnt` mit dem Hinweis, den Pin der
+  - Gegenstelle **älter als die vorige große Fassung**: `rejected` mit dem Hinweis, den Pin der
     Anwendung zu heben. Der Lauf geht ohne Steuerung weiter.
-  - Gegenstelle **neuer** als der Tester (große Fassung): `abgelehnt` mit dem Hinweis, den Tester
+  - Gegenstelle **neuer** als der Tester (große Fassung): `rejected` mit dem Hinweis, den Tester
     zu erneuern. Der Lauf geht ohne Steuerung weiter.
 - **In keinem Fall hält eine Unverträglichkeit den Lauf an.** Sie steht sichtbar in der
   Statuszeile des Testers und im Testlog (`control: { application, version, product, p, s, state }`).
@@ -363,8 +385,8 @@ Die Liste bleibt als gewöhnliche Checkliste lesbar. Eine Aktion ist ein **Code-
       `action: abspielmarke zeit=0:20`
 ```
 
-- Form: `` `action: <name> [wert] [schlüssel=wert …]` ``; Werte mit Leerzeichen in `"…"`. Ein
-  einzelner Wert ohne Schlüssel kommt als Argument `wert` an.
+- Form: `` `action: <name> [value] [schlüssel=value …]` ``; Werte mit Leerzeichen in `"…"`. Ein
+  einzelner Wert ohne Schlüssel kommt als Argument `value` an.
 - **Vorbereitung:** ein Punkt, dessen Titel mit dem Wort **Prepare** oder mit **Vorbereiten** beginnt. Er bekommt kein Urteil,
   sondern **▶ Ausführen** und **Weiter →**; seine Aktionen laufen der Reihe nach. Steht er vor dem
   ersten Abschnitt, gilt er für die ganze Liste.
@@ -416,7 +438,7 @@ wie `actions[]` eines Schritts. (In einer Liste sind `actions` die Aktionen des 
 heißen sie `step_actions`, und `actions` sind die ausgelösten.)
 
 **`when` und die Zustände der Anwendung** (§3): eine Aktion der Nachbereitung kann mit
-`"when": "<zustand>"` nennen, wofür sie da ist — `{ "action": "testdb_abbauen", "when":
+`"when": "<state>"` nennen, wofür sie da ist — `{ "action": "testdb_abbauen", "when":
 "test_db" }`, in `mapping` als `"test_db.end": "testdb_abbauen when=test_db"`. Sie gehört
 nur zum Angebot, solange die Anwendung diesen Zustand nicht als abgeräumt gemeldet hat; ohne
 `when`, oder wenn die Anwendung den Zustand nie meldet, gilt die Regel oben. Steht ein Zustand, zu
@@ -439,10 +461,10 @@ das Feld gelesen und als Text gezeigt.
 
 | Feld | wird zu |
 |---|---|
-| `setup.close_all_tabs` | Vorbereitung: eine Aktion, typisch mit `STS_FRAGT_NACH` und `STS_NUR_ERSTLAUF` |
+| `setup.close_all_tabs` | Vorbereitung: eine Aktion, typisch mit `STS_ASKS_FIRST` und `STS_FIRST_RUN_ONLY` |
 | `setup.open[]` | Vorbereitung: eine Aktion je Eintrag, der Eintrag als erstes Argument |
 | Schritt `"tab"` und Link `[…](tab://Titel)` im Text | eine Aktion mit dem Titel als Argument; zusätzlich als Link **Tab: …** unter dem Titel des Schritts |
-| Schritt `"restart": true` | eine Aktion, typisch mit `STS_BEENDET_ANWENDUNG` |
+| Schritt `"restart": true` | eine Aktion, typisch mit `STS_ENDS_APPLICATION` |
 | Link `[…](sql:SELECT…)` im Text (ohne `//`) | eine Aktion mit der Abfrage als Argument; die Zwischenablage füllt der Tester selbst |
 | `test_db { name, seed[] }` | Vorbereitung, läuft **vor** `setup`; mit `test_db.end` als Nachbereitung |
 | Schritt `"kind": "prep"` | Vorbereitungs-Punkt ohne Urteil (wie 6.1) |
@@ -450,7 +472,7 @@ das Feld gelesen und als Text gezeigt.
 | Schlüssel mit `_` vorn | Kommentar, wird überlesen |
 
 **Links allgemein:** `tab` und `sql` sind kein Sonderfall. **Jeder Schlüssel von `mapping` ist
-zugleich ein Link** im Text eines Schritts — `[Text](<schlüssel>:<wert>)` löst die dort genannte
+zugleich ein Link** im Text eines Schritts — `[Text](<schlüssel>:<value>)` löst die dort genannte
 Aktion aus, der Wert geht als ihr erstes Argument mit (etwa `"datei": "datei_oeffnen pfad"` und
 `[Vorlage](datei:configs/a.json)`). Ein Schema, das `mapping` nicht nennt, öffnet sich
 außerhalb. Nur zweierlei bleibt an den Namen `tab` und `sql` hängen: `sql` füllt zusätzlich die
@@ -462,7 +484,7 @@ Ziffern, `.`, `+`, `-`; also nicht `test_db`).
 `when` nennt, sobald die Anwendung ihn je gemeldet hat. Meldet sie keinen (Köpfe S 1.0), ist es
 `true` nach einem `ok` der Aktion aus `test_db` und `false` nach einem `ok` der aus
 `test_db.end`. Damit das stimmt, antwortet eine Aktion, die einen Zustand herstellt, **nie `ok`,
-ohne ihn hergestellt zu haben** — `fehler`, wenn der Mensch ablehnt, und bei jedem Fehlschlag (die
+ohne ihn hergestellt zu haben** — `error`, wenn der Mensch ablehnt, und bei jedem Fehlschlag (die
 Vorbereitung endet dort, §6.3), `ok` sonst; Einzelheiten gehören in den Antworttext. Ein Abbau, der
 nichts abzubauen findet, antwortet `ok`. Über den vorbelegten Schlüssel `resumed` erfährt die
 herstellende Aktion, ob der Lauf fortgesetzt wird, und kann einen stehenden Zustand ohne Rückfrage
@@ -479,11 +501,11 @@ Für alle Fälle dieselbe Regel: **der Lauf hält nie an, der Handgriff erschein
 | Fall | Was der Tester tut |
 |---|---|
 | keine Anwendung verbunden | Knöpfe ▶ sind grau; der Text des Punkts steht da wie in jeder Liste |
-| Aktion steht nicht in der Liste aus `hallo` | schon beim Laden der Liste: Hinweis „3 Aktionen kennt MeineAnwendung 1.2.0 nicht“ mit den Namen; am Punkt: „von Hand:“ + Text |
-| Antwort `unbekannt` / `ungueltig` / `fehler` | Meldung der Anwendung in Rot am Punkt, darunter „von Hand:“ + Text |
+| Aktion steht nicht in der Liste aus `hello` | schon beim Laden der Liste: Hinweis „3 Aktionen kennt MeineAnwendung 1.2.0 nicht“ mit den Namen; am Punkt: „von Hand:“ + Text |
+| Antwort `unknown` / `invalid` / `error` | Meldung der Anwendung in Rot am Punkt, darunter „von Hand:“ + Text |
 | keine Antwort in der Frist | wie Fehler, Text „keine Antwort nach 10 s“ |
-| der Tester hat die Anwendung gestartet (`start`, §7), aber in der Frist kommt kein `hallo` | eigene Meldung: „gestartet, aber nicht verbunden — läuft die Anwendung schon ohne `--testing`?“; typisch für eine Anwendung, die je Exe nur eine Instanz zulässt |
-| Aktion mit `fragt_nach` (schließt Tabs, verwirft Ungespeichertes) | der Tester fragt einmal je Vorbereitung, was gleich passiert |
+| der Tester hat die Anwendung gestartet (`start`, §7), aber in der Frist kommt kein `hello` | eigene Meldung: „gestartet, aber nicht verbunden — läuft die Anwendung schon ohne `--testing`?“; typisch für eine Anwendung, die je Exe nur eine Instanz zulässt |
+| Aktion mit `asks_first` (schließt Tabs, verwirft Ungespeichertes) | der Tester fragt einmal je Vorbereitung, was gleich passiert |
 
 Jede ausgelöste Aktion steht mit Name, Status und Text im Testlog des Schritts (`actions[]`).
 Das Urteil bleibt immer beim Menschen — eine gescheiterte Aktion macht keinen Punkt zu Fail.
@@ -491,16 +513,16 @@ Das Urteil bleibt immer beim Menschen — eine gescheiterte Aktion macht keinen 
 **Mehrere Aktionen an einem Punkt** laufen der Reihe nach, und die Reihe **endet bei der ersten,
 die scheitert**: die folgenden laufen nicht, denn sie bauen meist auf der gescheiterten auf. Der
 Tester nennt die gescheiterte Aktion und zeigt den Handgriff. Status im Testlog: von der Anwendung
-`ok`, `error`, `unknown`, `invalid` (im Protokoll P 1 `fehler`, `unbekannt`, `ungueltig`); vom
-Tester `timeout` (keine Antwort), `disconnected` (keine Verbindung), `skipped` (`nur_erstlauf` beim
+`ok`, `error`, `unknown`, `invalid`; vom
+Tester `timeout` (keine Antwort), `disconnected` (keine Verbindung), `skipped` (`first_run_only` beim
 Fortsetzen) und `cancelled` (der Mensch hat bei
-`wartet_auf_mensch` abgebrochen).
+`waits_for_human` abgebrochen).
 
 ### 6.4 Fortsetzen eines Laufs
 
 Wird ein Lauf fortgesetzt (neuer Start des Testers, oder die Anwendung hat sich neu verbunden),
-bietet der Tester die Vorbereitung erneut an, lässt dabei aber jede Aktion mit `STS_NUR_ERSTLAUF`
-aus: es wird nur hergestellt, nie abgeräumt. Aktionen mit `STS_FRAGT_NACH` laufen, nach der
+bietet der Tester die Vorbereitung erneut an, lässt dabei aber jede Aktion mit `STS_FIRST_RUN_ONLY`
+aus: es wird nur hergestellt, nie abgeräumt. Aktionen mit `STS_ASKS_FIRST` laufen, nach der
 Rückfrage. Das setzt voraus, dass die übrigen Aktionen der Vorbereitung wiederholbar sind — eine
 Aktion, die eine Datei öffnet, antwortet `ok`, wenn die Datei schon offen ist; eine, die eine
 Test-Datenbank einrichtet, wenn sie schon aktiv ist.
@@ -515,7 +537,7 @@ beginnt ein neuer Lauf; die Kopfzeile sagt es, und der abgeschlossene bleibt unv
 wird nach dem Namen, der den Zeitstempel trägt.
 
 **Der Build hängt am Urteil:** jeder bewertete Schritt trägt `build { exe, exe_timestamp }` vom
-Zeitpunkt der Bewertung — die Exe der verbundenen Anwendung aus `hallo`, sonst die der Liste oder
+Zeitpunkt der Bewertung — die Exe der verbundenen Anwendung aus `hello`, sonst die der Liste oder
 `start.exe` des Projekts; der Stempel ist ISO. Wird ein Urteil zurückgenommen, fällt sein `build`
 weg. Der Block `build` an der Wurzel nennt den zuletzt benutzten Build; ohne Verbindung bleibt er
 beim Fortsetzen stehen, bis wieder bewertet wird. Ein Urteil ohne eigenen Stempel (aus einem
@@ -667,11 +689,11 @@ Datei gelten ab dem Root** — dem Ordner über `.sichttest` —, nicht relativ 
 | Schlüssel | Bedeutung | fehlt er |
 |---|---|---|
 | `schema` | Fassung dieser Datei; unbekannte Schlüssel werden überlesen | gilt als 1 |
-| `application` | der Name, unter dem sich die Anwendung meldet (`sts_konfig.anwendung`) | der Tester nimmt die einzige verbundene Anwendung |
-| `start` | wie der Tester die Anwendung startet, **wenn sich in seiner Sitzung noch keine gemeldet hat**. Hatte sich eine gemeldet (Absturz, Neustart), startet er die Exe aus deren `hallo` — sonst holte er nach dem Absturz einer Debug-Exe die Release-Exe | er startet sie nicht, der Mensch tut es |
+| `application` | der Name, unter dem sich die Anwendung meldet (`sts_config.application`) | der Tester nimmt die einzige verbundene Anwendung |
+| `start` | wie der Tester die Anwendung startet, **wenn sich in seiner Sitzung noch keine gemeldet hat**. Hatte sich eine gemeldet (Absturz, Neustart), startet er die Exe aus deren `hello` — sonst holte er nach dem Absturz einer Debug-Exe die Release-Exe | er startet sie nicht, der Mensch tut es |
 | `lists[]` | Listenordner (oder einzelne Listen), je mit `storage` und optional `pattern` (Dateimuster, etwa `"Sichttest_*.md"` — ohne es nimmt das Werkzeug jede `*.md` mit Schritten). Ein genannter Ordner, den es nicht gibt, wird still übergangen (etwa ein lokaler Ordner, der in einem frischen Klon fehlt) | der Root des Projekts; Ablage `sichttest-logs/` im Root |
 | `weighting { manual[], git[] }` | **schaltet den Nachtest-Indikator ein** (§6.7), auch leer. Dateien in **zwei Schichten**, die verschieden gerechnet werden: `manual` trägt je Bereich `weight`, `changed`, `note`, dazu `retest_steps` und `auto_weight`; `git` trägt `changed`, `commit`, `file` und hebt nur auf `auto_weight`. Innerhalb einer Schicht gilt die Reihenfolge der Liste. Eine genannte Datei, die fehlt, wird still übergangen. Format und Pflege bleiben bei der Anwendung | kein Indikator |
-| `mapping` | welche Aktion ein Feld des JSON-Formats auslöst (§6.2): der Name der Aktion, danach die Schlüssel, die als Argumente unverändert aus dem Feld mitgehen (ein Array wie `seed` bleibt ein Array; was die Zeile nicht nennt, geht nicht mit). Jeder Schlüssel ist zugleich ein Link im Text (`tab://…`, `sql:…`, `datei:…`; §6.2). **Vorbelegt ist der Schlüssel `resumed`**: er ist kein Feld der Liste, der Tester füllt ihn beim Aufruf mit `true`, wenn der Lauf schon eine Bewertung trägt (§6.4), sonst mit `false`; die Anwendung bekommt ihn als `fortgesetzt` (Protokoll P 1). Ein Stück `when=<zustand>` ist kein Schlüssel: es nennt den Zustand der Anwendung, für den die Aktion da ist (§6.2) | das Feld wird gelesen und als Text gezeigt |
+| `mapping` | welche Aktion ein Feld des JSON-Formats auslöst (§6.2): der Name der Aktion, danach die Schlüssel, die als Argumente unverändert aus dem Feld mitgehen (ein Array wie `seed` bleibt ein Array; was die Zeile nicht nennt, geht nicht mit). Jeder Schlüssel ist zugleich ein Link im Text (`tab://…`, `sql:…`, `datei:…`; §6.2). **Vorbelegt ist der Schlüssel `resumed`**: er ist kein Feld der Liste, der Tester füllt ihn beim Aufruf mit `true`, wenn der Lauf schon eine Bewertung trägt (§6.4), sonst mit `false`; die Anwendung bekommt ihn unter diesem Namen (P 1: §4.1). Ein Stück `when=<state>` ist kein Schlüssel: es nennt den Zustand der Anwendung, für den die Aktion da ist (§6.2) | das Feld wird gelesen und als Text gezeigt |
 
 Die kleinste sinnvolle Datei nennt nur die Anwendung, ihren Start und ihre Listen:
 
@@ -683,17 +705,17 @@ Die kleinste sinnvolle Datei nennt nur die Anwendung, ihren Start und ihre Liste
 
 **Wie sie gefunden wird**
 
-- Start über die Anwendung: `hallo` nennt den Pfad der Exe. Der Tester sucht von dort **aufwärts**
+- Start über die Anwendung: `hello` nennt den Pfad der Exe. Der Tester sucht von dort **aufwärts**
   bis zum ersten Ordner `.sichttest`, der eine `sichttest.project.json` enthält.
-  `sts_konfig.projekt_datei` setzt den Pfad ausdrücklich, falls die Exe außerhalb des Repos liegt.
-- **Wechsel der Listen bei `hallo`:** Meldet sich eine Anwendung, deren Projektdatei eine andere
+  `sts_config.project_file` setzt den Pfad ausdrücklich, falls die Exe außerhalb des Repos liegt.
+- **Wechsel der Listen bei `hello`:** Meldet sich eine Anwendung, deren Projektdatei eine andere
   ist als die gerade offene, öffnet der Tester die Listen ihres Projekts — auch wenn er von Hand
   mit anderen Listen gestartet war. Er wechselt nicht, solange Aktionen laufen, und nicht, wenn die
   Anwendung keine Projektdatei hat.
 - Start von Hand: `Sichttest <projektdatei>` oder `Sichttest <ordner>` — im zweiten Fall sucht er
   vom Ordner aufwärts. Ohne Projektdatei arbeitet er mit dem Ordner allein.
 - **Eine ausdrücklich genannte Projektdatei** (`Sichttest <projektdatei>`,
-  `sts_konfig.projekt_datei`) muss ebenfalls in einem Ordner `.sichttest` liegen; ihr Name ist
+  `sts_config.project_file`) muss ebenfalls in einem Ordner `.sichttest` liegen; ihr Name ist
   frei (im Aufruf von Hand muss er auf `.project.json` enden, daran erkennt der Tester sie). Root
   ist der Ordner über `.sichttest`, wie bei der gesuchten Datei. Liegt sie woanders, lädt der
   Tester sie nicht, öffnet keine Liste und meldet: „Die Projektdatei <pfad> liegt nicht in einem
@@ -750,8 +772,8 @@ und Listen nur in der deutschen Form.
 
 ## 8. Laden nur bei `--testing`
 
-Die Anwendung wird **nicht gegen die DLL gelinkt**. Der Kopf `sichttest_steuerung.hpp` lädt
-`SichttestSteuerung1.dll` zur Laufzeit (`LoadLibrary`, Adressen der Aufrufe einzeln geholt), und
+Die Anwendung wird **nicht gegen die DLL gelinkt**. Der Kopf `sichttest_control.hpp` lädt
+`SichttestControl2.dll` zur Laufzeit (`LoadLibrary`, Adressen der Aufrufe einzeln geholt), und
 zwar nur dort, wo die Anwendung es verlangt — im Zweig `--testing`. Geladen wird mit **vollem
 Pfad** aus dem Ordner der Exe, nie über den Suchpfad.
 
@@ -760,25 +782,25 @@ Pfad** aus dem Ordner der Exe, nie über den Suchpfad.
 - Fehlt die DLL, sagt `--testing` das in einem Satz, und die Anwendung läuft weiter.
 - Die Anwendung braucht zum **Bauen nur die Köpfe**; DLL und Tester sind Laufzeit-Beigaben. Eine
   Import-Bibliothek und ein Linker-Schalter für verzögertes Laden entfallen.
-- **Welche DLL geladen ist**, sagen `Sitzung::fassung()` und `Steuerung::fassung()`: S, die Spanne
+- **Welche DLL geladen ist**, sagen `Session::version()` und `Control::version()`: S, die Spanne
   von P und das Produkt. Die Datei `VERSION` liegt nur in der Wurzel des Pakets, nicht neben der
   Exe.
-- Der Kopf `sichttest_steuerung.hpp` bindet `<windows.h>` ein und setzt davor
+- Der Kopf `sichttest_control.hpp` bindet `<windows.h>` ein und setzt davor
   `WIN32_LEAN_AND_MEAN` und `NOMINMAX`, falls sie fehlen; beide gelten dann für den Rest der
   einbindenden Datei. Deshalb gehört der Kopf in **eine** `.cpp` und nicht in einen Kopf der
   Anwendung.
 
 **Fehlt das Paket, fehlen auch die Köpfe** (andere Plattform, D3; oder kein Netz beim ersten
 Holen). Die Anwendung übersetzt dann ohne Steuerung. Ist das Paket da, setzt der Bezug (§9) am
-Target neben dem Include-Pfad das Define `SICHTTEST_VORHANDEN=1`:
+Target neben dem Include-Pfad das Define `SICHTTEST_AVAILABLE=1`:
 
 ```cpp
-#ifdef SICHTTEST_VORHANDEN
-#  include <sichttest_steuerung_qt.hpp>
+#ifdef SICHTTEST_AVAILABLE
+#  include <sichttest_control_qt.hpp>
 #endif
 ```
 
-Alles, was die Steuerung benutzt, steht hinter `#ifdef SICHTTEST_VORHANDEN` an **einer** Stelle
+Alles, was die Steuerung benutzt, steht hinter `#ifdef SICHTTEST_AVAILABLE` an **einer** Stelle
 der Anwendung (dem Anmelden der Aktionen). Das Define kommt aus derselben Funktion wie der
 Include-Pfad; welcher Zweig gilt, steht damit im Configure-Log.
 
@@ -788,19 +810,19 @@ Include-Pfad; welcher Zweig gilt, steht damit im Configure-Log.
 
 ```
 sichttest-vX.Y.Z-win64/
-├── include/    sichttest_steuerung.h · sichttest_steuerung.hpp · sichttest_steuerung_qt.hpp
-├── bin/        SichttestSteuerung1.dll
+├── include/    sichttest_control.h · sichttest_control.hpp · sichttest_control_qt.hpp
+├── bin/        SichttestControl2.dll
 ├── sichttest/  Sichttest.exe mit seinem Qt
 ├── tools/  weighting_autoupdate.py, install_hooks.ps1 (Nachtest-Indikator)
-└── VERSION     drei Zeilen: produkt=0.4.0 · s=1.1 · p=1 (von P nur die große Fassung)
+└── VERSION     drei Zeilen: produkt=0.4.0 · s=2.0 · p=2 (von P nur die große Fassung)
 ```
 
 Gebaut wird das Paket nur als Release, ohne `.pdb`. Verbindlich stehen S und P im Kopf
-`sichttest_steuerung.h`; die Datei `VERSION` entsteht aus der Schablone `packaging/VERSION.in`
+`sichttest_control.h`; die Datei `VERSION` entsteht aus der Schablone `packaging/VERSION.in`
 (`@VERSION@` aus `Solution.json`, S und P von Hand), und der Selbsttest hält S und P der
 Schablone gegen den Kopf. Die Produktversion steht nicht im Kopf: DLL und Tester bekommen sie
-beim Bauen als Define `STS_PRODUKT` aus `Solution.json`, die Anwendung fragt sie mit
-`sts_fassung()` ab.
+beim Bauen als Define `STS_PRODUCT` aus `Solution.json`, die Anwendung fragt sie mit
+`sts_version()` ab.
 
 **Pin:** jede Anwendung nennt in einer Datei `sichttest.pin` Version, Adresse und Prüfsumme
 (Vorlage: [templates/sichttest.pin](../templates/sichttest.pin)). Die Prüfsumme ist die der
@@ -821,7 +843,7 @@ Gesucht wird in dieser Reihenfolge: `SICHTTEST_LOCAL_DIR` (Entwicklung) → Zwis
 - Das Paket liegt schon im **Zwischenspeicher** (nach dem ersten Holen): kein Netz nötig, keine
   Warnung; Köpfe, Define und Laufzeitdateien sind da.
 - Das Paket liegt **weder im Zwischenspeicher, noch lässt es sich holen:** es gibt eine Warnung
-  (`[CraftPackage]`, W304), die Köpfe fehlen, das Define `SICHTTEST_VORHANDEN` wird nicht
+  (`[CraftPackage]`, W304), die Köpfe fehlen, das Define `SICHTTEST_AVAILABLE` wird nicht
   gesetzt, und es wird nichts kopiert. Die Anwendung übersetzt dann ohne Steuerung (§8), und
   `--testing` läuft ohne sie.
 
@@ -867,8 +889,3 @@ Zwei Dinge, die eine Anwendung wissen muss:
 | D10 | **Aktionen im GUI-Thread durch Abholen mit Wecker** (§3). | „Zustellen“ durch die DLL ginge nur, wenn sie die Ereignisschleife kennte — also mit Qt. |
 | D11 | **Drei Nummern** (§5): P und S werden geprüft, das Produkt wird gepinnt. | Ohne die Trennung würde jeder Fehlerbehebung im Tester ein Pin-Wechsel in allen Anwendungen folgen. |
 | D12 | **Das Werkzeug kennt keinen Aktionsnamen.** Felder des JSON-Formats werden erst über `mapping` in der Projektdatei zu Aktionen. | Die Abhängigkeit zeigt in eine Richtung: die Anwendungen kennen das Werkzeug, das Werkzeug kennt keine Anwendung. |
-
-## Glossar
-
-Die englische Fassung erklärt die deutschen Bezeichner in einem Glossar
-([Specification.md#glossary](Specification.md#glossary)); auf Deutsch sind sie selbsterklärend.

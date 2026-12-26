@@ -28,13 +28,13 @@
     },
     "libraries": [
         {
-            "name": "SichttestSteuerung",
+            "name": "SichttestControl",
             "description": "DLL for controlling the application under test: channel to the tester through a named pipe, without Qt",
             "skip": false,
             "type": "SHARED",
-            "output_name": "SichttestSteuerung1",
-            "path": "projects/libs/SichttestSteuerung/src",
-            "defines": [ "STS_PRODUKT=\"{version}\"" ],
+            "output_name": "SichttestControl2",
+            "path": "projects/libs/SichttestControl/src",
+            "defines": [ "STS_PRODUCT=\"{version}\"" ],
             "dependencies": [],
             "externals": [],
             "platform": "windows"
@@ -47,14 +47,14 @@
             "skip": false,
             "type": "CONSOLE",
             "path": "projects/exec/ControlProbe/src",
-            "defines": [ "STS_PRODUKT=\"{version}\"" ],
+            "defines": [ "STS_PRODUCT=\"{version}\"" ],
             "dependencies": [],
             "externals": [],
             "platforms": [ "windows" ]
         },
         {
             "name": "ControlProbeQt",
-            "description": "Qt application for the self-test: uses sichttest_steuerung_qt.hpp like an application under test",
+            "description": "Qt application for the self-test: uses sichttest_control_qt.hpp like an application under test",
             "skip": false,
             "type": "CONSOLE",
             "path": "projects/exec/ControlProbeQt/src",
@@ -68,7 +68,7 @@
             "skip": false,
             "type": "GUI",
             "path": "projects/exec/Sichttest/src",
-            "defines": [ "STS_PRODUKT=\"{version}\"" ],
+            "defines": [ "STS_PRODUCT=\"{version}\"" ],
             "dependencies": [],
             "externals": [ "Qt6" ],
             "platforms": [ "windows", "linux", "macos" ]
@@ -80,9 +80,9 @@
             "archive": "sichttest-v{version}-win64",
             "config": "Release",
             "contents": [
-                { "to": "include", "headers_of": "SichttestSteuerung",
-                  "files": [ "sichttest_steuerung.h", "sichttest_steuerung.hpp", "sichttest_steuerung_qt.hpp" ] },
-                { "to": "bin", "binary_of": "SichttestSteuerung" },
+                { "to": "include", "headers_of": "SichttestControl",
+                  "files": [ "sichttest_control.h", "sichttest_control.hpp", "sichttest_control_qt.hpp" ] },
+                { "to": "bin", "binary_of": "SichttestControl" },
                 { "to": "sichttest", "output_dir_of": "Sichttest", "exclude": [ "*.pdb", "*.ilk", "qsqlibase.dll", "qsqlmimer.dll", "qsqloci.dll", "qsqlodbc.dll", "qsqlpsql.dll" ] },
                 { "to": "tools", "from": "tools", "files": [ "weighting_autoupdate.py", "install_hooks.ps1" ] }
             ],

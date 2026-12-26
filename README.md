@@ -20,10 +20,8 @@ always given by the human.
   [docs/Specification.md](docs/Specification.md)
 - **What each version added:** [CHANGELOG.md](CHANGELOG.md)
 
-The user interface and the identifiers of the interface are German (for example
-`sts_melde_aktion`, the button **▶ Herstellen**). This documentation quotes them as they
-are and gives the meaning on first use; the
-[glossary](docs/Specification.md#glossary) collects them.
+The user interface is German (for example the button **▶ Herstellen**). This documentation quotes
+its texts as they are and gives the meaning on first use.
 
 **Built with [CMakeCraft](https://github.com/PatrikNeunteufel/CMakeCraft):** the build system is
 not part of the repository; configure fetches the version named in `cmakecraft.pin`. What is
@@ -56,7 +54,7 @@ SichtTest_Helper/
 │   ├── Indicator.hpp/.cpp      the retest indicator
 │   ├── AppControl.hpp/.cpp     accepting applications, calling actions
 │   └── Channel.hpp/.cpp        the pipe the tool listens on
-├── projects/libs/SichttestSteuerung/   the DLL for the application under test (no Qt)
+├── projects/libs/SichttestControl/   the DLL for the application under test (no Qt)
 │   ├── include/                the three headers: C, C++, Qt
 │   └── src/                    channel, protocol, interface
 └── projects/exec/ControlProbe/, ControlProbeQt/   small applications for the self-test
@@ -77,7 +75,7 @@ cmake --preset windows-ninja-release-clang
 cmake --build --preset build-ninja-release-clang
 ```
 
-This builds all targets: the tool, the DLL `SichttestSteuerung1.dll` and the two counter-check
+This builds all targets: the tool, the DLL `SichttestControl2.dll` and the two counter-check
 applications (`ControlProbe`) the self-test needs.
 
 Executable: `out/build/windows-ninja-release-clang/exec/Sichttest/bin/Release/Sichttest.exe`
@@ -161,7 +159,7 @@ without actions.
 ```
 
 - Form: `` `action: <name> [value] [key=value …]` ``; values containing spaces
-  go in `"…"`. A value without a key arrives as argument `wert` (“value”). The window does not
+  go in `"…"`. A value without a key arrives as argument `value` (`wert` for a DLL up to v0.4.0). The window does not
   show these snippets in the text.
 - An item whose title starts with **Prepare** is a preparation: no verdict, but
   **▶ Ausführen** (run) and **Weiter →** (next); it is not counted. Before the first section it
@@ -242,7 +240,7 @@ key freely.
   with a letter and contains only lower-case letters, digits, `.`, `+` and `-` (`setup.open:`
   works, `test_db:` does not because of the underscore).
 - **Argument:** the value goes along under the first key the `mapping` line names after the
-  action (`pfad` for `"datei": "datei_oeffnen pfad"`); if it names none, the key is `wert`.
+  action (`pfad` for `"datei": "datei_oeffnen pfad"`); if it names none, the key is `value`.
 - **Connected:** the action runs as with **▶ Herstellen**; the application's answer appears in the
   line next to the action buttons, and the test log records the call under `actions` of the step
   shown.
@@ -259,7 +257,7 @@ title; a click does the same as the link in the text.
 A `mapping` line names, after the action, the keys that go along as arguments
 (`"test_db": "testdb_einrichten name seed"`); they come unchanged from the field of the list. The
 key **`resumed`** is predefined: the tool fills it with `true` when the run already carries a
-verdict, otherwise with `false`; the application receives it as `fortgesetzt` (protocol P 1). When the action from `test_db` answers `ok`,
+verdict, otherwise with `false`; the application receives it as `resumed` (with a DLL up to v0.4.0 as `fortgesetzt`). When the action from `test_db` answers `ok`,
 the test log says `test_db.active: true`; after an `ok` of the action from `test_db.end` it says
 `false`.
 
@@ -289,7 +287,7 @@ for the folder of the list:
 
 | File | Content |
 |---|---|
-| `<list>_<time>.testlog.json` | the run: per step `result` (`pass`, `pass_remark`, `fail`, `skip`, `open`), `remark`, `screenshots`, `rated`, `rated_at` (time of the verdict, ISO), `actions` for triggered actions; plus `build` and `summary`. `setup`, `test_db` and `areas` are copied unchanged from the list; the teardown is recorded under `teardown_actions`. If an application was connected, `steuerung` names it, its version, the DLL version (`produkt`), `p`, `s` and the `zustand` of the connection |
+| `<list>_<time>.testlog.json` | the run: per step `result` (`pass`, `pass_remark`, `fail`, `skip`, `open`), `remark`, `screenshots`, `rated`, `rated_at` (time of the verdict, ISO), `actions` for triggered actions; plus `build` and `summary`. `setup`, `test_db` and `areas` are copied unchanged from the list; the teardown is recorded under `teardown_actions`. If an application was connected, `control` names it, its version, the DLL version (`product`), `p`, `s` and the `state` of the connection |
 | `<list>_<time>.report.md` | the same state for reading: first Fail and Pass with finding with remark and images, then skipped, open, pass |
 | `<list>_<time>_<id>_<n>.png` | the screenshots |
 | `test-results.sqlite` | per storage a small SQLite file across all runs: per run the totals and the build, per step verdict, remark and the build it was given against. The test log remains the truth; the file is its index |

@@ -3,18 +3,14 @@
 // Copy into your application and adapt. Rules (docs/Integration_Guide.md):
 //   - Include the Sichttest headers in exactly ONE .cpp, this one (they include
 //     <windows.h> with WIN32_LEAN_AND_MEAN and NOMINMAX).
-//   - Everything stays behind SICHTTEST_VORHANDEN: the define is set only when the
+//   - Everything stays behind SICHTTEST_AVAILABLE: the define is set only when the
 //     package was found, so the application also builds without it.
 //   - Load only in the --testing branch; an ordinary start loads nothing.
-//   - Connect (verbinde) only once the application can be driven, i.e. after it has
+//   - Connect only once the application can be driven, i.e. after it has
 //     restored its start state. No callback runs before that.
 //   - Callbacks run in the GUI thread. An action that asks in the application (a
-//     dialog) carries STS_WARTET_AUF_MENSCH; one that may discard unsaved work but does
-//     not ask itself carries STS_FRAGT_NACH (never both).
-//
-// Names in the interface are German: Steuerung = control, lade = load, aktion = action,
-// verbinde = connect, meldeZustand = report state, beiEnde = on end, Ergebnis = result,
-// fehler = error, ungueltig = invalid.
+//     dialog) carries STS_WAITS_FOR_HUMAN; one that may discard unsaved work but does
+//     not ask itself carries STS_ASKS_FIRST (never both).
 
 #include "SichttestIntegration.hpp"
 
@@ -23,28 +19,28 @@
 #include <QCoreApplication>
 #include <QJsonObject>
 
-#ifdef SICHTTEST_VORHANDEN
-#  include <sichttest_steuerung_qt.hpp>
+#ifdef SICHTTEST_AVAILABLE
+#  include <sichttest_control_qt.hpp>
 #endif
 
 struct SichttestIntegration::Impl
 {
-#ifdef SICHTTEST_VORHANDEN
-    std::unique_ptr<sichttest::Steuerung> steuerung;
+#ifdef SICHTTEST_AVAILABLE
+    std::unique_ptr<sichttest::Control> control;
 #endif
 };
 
 SichttestIntegration::SichttestIntegration(MainWindow& window, const QString& version)
     : m_impl(std::make_unique<Impl>())
 {
-#ifdef SICHTTEST_VORHANDEN
+#ifdef SICHTTEST_AVAILABLE
     if (!QCoreApplication::arguments().contains(QStringLiteral("--testing"))) return;
 
     QString reason;
-    // "MyApp" = the name your lists and the project file use (anwendung).
-    m_impl->steuerung = sichttest::Steuerung::lade(QStringLiteral("MyApp"), version, &reason);
-    sichttest::Steuerung* const st = m_impl->steuerung.get();
-    if (!st)
+    // "MyApp" = the name your lists and the project file use (application).
+    m_impl->control = sichttest::Control::load(QStringLiteral("MyApp"), version, &reason);
+    sichttest::Control* const control = m_impl->control.get();
+    if (!control)
     {
         // DLL missing or incompatible: say so once and run on without control.
         window.showStatus(QStringLiteral("--testing without Sichttest: ") + reason);
@@ -52,52 +48,52 @@ SichttestIntegration::SichttestIntegration(MainWindow& window, const QString& ve
     }
 
     // An action: name [a-z0-9_.], one-sentence description, parameter hint, callback, flags.
-    st->aktion(QStringLiteral("open_file"), QStringLiteral("Opens a project file"), QStringLiteral("path=<file>"),
-               [&window](const QJsonObject& args) -> sichttest::Ergebnis {
+    control->registerAction(QStringLiteral("open_file"), QStringLiteral("Opens a project file"), QStringLiteral("path=<file>"),
+               [&window](const QJsonObject& args) -> sichttest::Result {
                    const QString path = args.value(QStringLiteral("path")).toString();
-                   if (path.isEmpty()) return sichttest::ungueltig(QStringLiteral("path is missing"));
+                   if (path.isEmpty()) return sichttest::invalid(QStringLiteral("path is missing"));
                    // Repeatable: answer ok if the file is already open (a resumed run prepares again).
                    return window.openFile(path) ? sichttest::ok()
-                                                : sichttest::fehler(QStringLiteral("cannot open ") + path);
+                                                : sichttest::error(QStringLiteral("cannot open ") + path);
                },
-               STS_FRAGT_NACH);   // replaces unsaved work; the tester asks first
+               STS_ASKS_FIRST);   // replaces unsaved work; the tester asks first
 
-    st->aktion(QStringLiteral("show_tab"), QStringLiteral("Brings a tab to the front"), QStringLiteral("title=<tab title>"),
-               [&window](const QJsonObject& args) -> sichttest::Ergebnis {
+    control->registerAction(QStringLiteral("show_tab"), QStringLiteral("Brings a tab to the front"), QStringLiteral("title=<tab title>"),
+               [&window](const QJsonObject& args) -> sichttest::Result {
                    return window.showTab(args.value(QStringLiteral("title")).toString())
                               ? sichttest::ok()
-                              : sichttest::fehler(QStringLiteral("no tab with this title"));
+                              : sichttest::error(QStringLiteral("no tab with this title"));
                });
 
-    // A state the application sets up and tears down (S 1.1): report it whenever it changes.
-    // The tester offers the teardown that names "wenn": "test_db" while the state is standing.
-    st->aktion(QStringLiteral("testdb_setup"), QStringLiteral("Sets up the test database"),
+    // A state the application sets up and tears down: report it whenever it changes.
+    // The tester offers the teardown that names when=test_db while the state is standing.
+    control->registerAction(QStringLiteral("testdb_setup"), QStringLiteral("Sets up the test database"),
                QStringLiteral("name=<db> resumed=<true|false>"),
-               [&window, st](const QJsonObject& args) -> sichttest::Ergebnis {
+               [&window, control](const QJsonObject& args) -> sichttest::Result {
                    const QString name = args.value(QStringLiteral("name")).toString();
                    // Never answer ok without a test database: the tester derives its state from it.
-                   if (!window.setUpTestDb(name)) return sichttest::fehler(QStringLiteral("test database not set up"));
-                   st->meldeZustand(QStringLiteral("test_db"), true, name);
+                   if (!window.setUpTestDb(name)) return sichttest::error(QStringLiteral("test database not set up"));
+                   control->reportState(QStringLiteral("test_db"), true, name);
                    return sichttest::ok(QStringLiteral("test database ") + name);
                },
-               STS_WARTET_AUF_MENSCH);   // asks in the application; no time limit in the tester
+               STS_WAITS_FOR_HUMAN);   // asks in the application; no time limit in the tester
 
-    st->aktion(QStringLiteral("testdb_teardown"), QStringLiteral("Removes the test database"), QString(),
-               [&window, st](const QJsonObject&) -> sichttest::Ergebnis {
+    control->registerAction(QStringLiteral("testdb_teardown"), QStringLiteral("Removes the test database"), QString(),
+               [&window, control](const QJsonObject&) -> sichttest::Result {
                    window.tearDownTestDb();
-                   st->meldeZustand(QStringLiteral("test_db"), false);
+                   control->reportState(QStringLiteral("test_db"), false);
                    return sichttest::ok();
                });
 
     // Report a state that is still standing from an earlier session right away.
-    if (window.testDbActive()) st->meldeZustand(QStringLiteral("test_db"), true, window.testDbName());
+    if (window.testDbActive()) control->reportState(QStringLiteral("test_db"), true, window.testDbName());
 
-    // Optional (S 1.1): learn that the tester went away. geordnet = closed, otherwise lost.
-    st->beiEnde([&window](bool geordnet) {
-        window.showStatus(geordnet ? QStringLiteral("Sichttest closed") : QStringLiteral("Sichttest connection lost"));
+    // Optional: learn that the tester went away. orderly = closed, otherwise lost.
+    control->onEnd([&window](bool orderly) {
+        window.showStatus(orderly ? QStringLiteral("Sichttest closed") : QStringLiteral("Sichttest connection lost"));
     });
 
-    st->verbinde();   // from here on the application can be driven; returns at once
+    control->connect();   // from here on the application can be driven; returns at once
 #else
     (void)window;
     (void)version;

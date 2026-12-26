@@ -64,8 +64,14 @@ namespace sichttest
 
     // Read the content of a code piece `action: <name> [value] [key=value …]` (without
     // the leading "action:"). Values with blanks in "…"; values without a key arrive as
-    // the argument "wert".
+    // the argument "value"; until the call they stand in "loose" (argumentsFor).
     QJsonObject parseAction(const QString& piece);
+
+    // The arguments of an action as they go to an application that speaks major version p of P.
+    // Two names come from the tester: a value without a key arrives as "value" (P 1: "wert"),
+    // the predefined key of the mapping as "resumed" (P 1: "fortgesetzt"). All others belong to
+    // the application. The placeholder {resumed} is filled here as well.
+    QJsonObject argumentsFor(const QJsonObject& action, int p, bool resuming);
 
     bool isPreparation(const QJsonObject& stepAt);
     // A verdict from a resumed run whose step the list no longer knows. It stays in the

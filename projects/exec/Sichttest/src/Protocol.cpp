@@ -295,11 +295,28 @@ namespace sichttest
             if (e.equalsAt > 0) args.insert(e.text.left(e.equalsAt), e.text.mid(e.equalsAt + 1));
             else loose.append(e.text);
         }
-        if (!loose.isEmpty()) args.insert(QStringLiteral("wert"), loose.join(QLatin1Char(' ')));
         QJsonObject a;
+        if (!loose.isEmpty()) a.insert(QStringLiteral("loose"), loose.join(QLatin1Char(' ')));
         a.insert(QStringLiteral("action"), parts.first().text);
         a.insert(QStringLiteral("arguments"), args);
         return a;
+    }
+
+    QJsonObject argumentsFor(const QJsonObject& action, int p, bool resuming)
+    {
+        const bool german = p == 1;
+        QJsonObject args = action.value(QStringLiteral("arguments")).toObject();
+        if (action.contains(QStringLiteral("field")) && args.contains(QStringLiteral("resumed")))
+        {
+            args.remove(QStringLiteral("resumed"));
+            args.insert(german ? QStringLiteral("fortgesetzt") : QStringLiteral("resumed"), resuming);
+        }
+        const QStringList keys = args.keys();
+        for (const QString& k : keys)
+            if (isResumedPlaceholder(args.value(k).toString())) args.insert(k, resuming);
+        if (action.contains(QStringLiteral("loose")))
+            args.insert(german ? QStringLiteral("wert") : QStringLiteral("value"), action.value(QStringLiteral("loose")));
+        return args;
     }
 
     bool isOrphaned(const QJsonObject& stepAt)
@@ -452,11 +469,10 @@ namespace sichttest
             QStringList keys;
             if (!mapping(project(), QLatin1String(field), action, keys, &condition)) return QJsonObject();
             // "resumed" is predefined: no field of the list, the tester fills it at the call (§7).
-            // Protocol P 1 names the argument "fortgesetzt".
             QJsonObject args;
             for (const QString& k : std::as_const(keys))
             {
-                if (isResumedKey(k)) args.insert(QStringLiteral("fortgesetzt"), false);
+                if (isResumedKey(k)) args.insert(QStringLiteral("resumed"), false);
                 else args.insert(k, value(k));
             }
             QJsonObject a{ { QStringLiteral("action"), action }, { QStringLiteral("arguments"), args },

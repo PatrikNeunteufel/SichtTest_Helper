@@ -8,7 +8,7 @@ For the maintainer of this repository. Repository: `https://github.com/PatrikNeu
 ## Per version
 
 1. **Raise the version:** `solution.version` in `Solution.json`; S and P in `packaging/VERSION.in`
-   and in `sichttest_steuerung.h` only if the interface or the protocol changed
+   and in `sichttest_control.h` only if the interface or the protocol changed
    ([Specification §5](Specification.md#5-three-numbers-two-of-them-checked)). Add the version to
    `CHANGELOG.md` and `CHANGELOG.de.md`.
 2. **Build and check:**

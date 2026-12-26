@@ -17,7 +17,7 @@
 #include "Protocol.hpp"
 #include "AppControl.hpp"
 
-#include <sichttest_steuerung.h>
+#include <sichttest_control.h>
 
 #include <QAction>
 #include <QApplication>
@@ -584,7 +584,7 @@ namespace
             connect(m_resumeBtn, &QPushButton::clicked, this, [this]() { resumeRun(); });
             connect(backBtn, &QPushButton::clicked, this, [this]() { openList(m_p.path, false); });
             m_control.onEnd = [this](const QString& application, bool orderly) {
-                // An action with beendet_anwendung wanted the end: no notice.
+                // An action with ends_application wanted the end: no notice.
                 const bool intended = m_endByAction;
                 m_endByAction = false;
                 if (!orderly || intended || !m_startedByApplication || (m_run.active && m_run.waitsForReconnect)) return;
@@ -1654,7 +1654,7 @@ namespace
         }
 
         // Test log, block build: the exe the run was made against. The connected application names
-        // its exe itself (hallo); without a connection a resumed run keeps what the test log
+        // its exe itself (hello); without a connection a resumed run keeps what the test log
         // already carries, and only a new run takes the exe from the list or the project.
         static QJsonObject asBuild(const QString& exe, const QString& file)
         {
@@ -1680,7 +1680,7 @@ namespace
                 m_p.build = currentBuild();
         }
 
-        // --- States of the application (S 1.1, §3) ------------------------------
+        // --- States of the application (§3) ------------------------------
 
         QJsonObject reported() const
         {
@@ -1793,7 +1793,7 @@ namespace
             if (!a) return {};
             for (const QJsonValue& v : a->actions)
                 if (v.toObject().value(QStringLiteral("name")).toString() == action)
-                    return v.toObject().value(QStringLiteral("schalter")).toVariant().toStringList();
+                    return v.toObject().value(QStringLiteral("flags")).toVariant().toStringList();
             return {};
         }
 
@@ -1867,12 +1867,12 @@ namespace
             if (m_viewOnly && logIdx != kTeardown) return;   // a viewed run gets no entries
             if (!m_control.application(m_p.application)) return;
 
-            // What can discard state, the tester asks about beforehand — once for all (§3, fragt_nach).
+            // What can discard state, the tester asks about beforehand — once for all (§3, asks_first).
             QStringList risky;
             for (const QJsonValue& v : list)
             {
                 const QString name = v.toObject().value(QStringLiteral("action")).toString();
-                if (flagsOf(name).contains(QLatin1String("fragt_nach"))) risky.append(name);
+                if (flagsOf(name).contains(QLatin1String("asks_first"))) risky.append(name);
             }
             if (!risky.isEmpty() && !m_withoutAsking && !askBeforeRisky(risky)) return;
 
@@ -1886,7 +1886,7 @@ namespace
             nextAction();
         }
 
-        // Question before actions with fragt_nach. The check mark holds until the tester ends (§3).
+        // Question before actions with asks_first. The check mark holds until the tester ends (§3).
         bool askBeforeRisky(const QStringList& risky)
         {
             if (m_dontAskAgain) return true;
@@ -1924,7 +1924,7 @@ namespace
         }
 
         // Start the application: with a project its exe and arguments; if it has already reported
-        // in this session, the exe from its hallo (§7) — otherwise the tester would fetch the
+        // in this session, the exe from its hello (§7) — otherwise the tester would fetch the
         // release exe after the crash of a debug exe.
         void startApplication()
         {
@@ -1957,7 +1957,7 @@ namespace
                 if (m_seen.contains(a.pid)) continue;
                 m_seen.insert(a.pid);
                 m_startTimer.stop();
-                // hallo names the project file explicitly, otherwise it is searched from the exe upward.
+                // hello names the project file explicitly, otherwise it is searched from the exe upward.
                 const QString file = !a.projectFile.isEmpty() ? a.projectFile
                                                                 : findProjectFile(QFileInfo(a.exe).absolutePath());
                 if (file.isEmpty() || m_run.active || QFileInfo(file) == QFileInfo(project().path)) continue;
@@ -2007,10 +2007,10 @@ namespace
                 m_actionState->setText(QStringLiteral("von Hand: %1").arg(manual.toHtmlEscaped()));
                 return;
             }
-            const QJsonObject args{ { keys.value(0, QStringLiteral("wert")), value } };
-            startActions(m_idx, QJsonArray{ QJsonObject{ { QStringLiteral("action"), action },
-                                                           { QStringLiteral("arguments"), args },
-                                                           { QStringLiteral("text"), manual } } });
+            QJsonObject a{ { QStringLiteral("action"), action }, { QStringLiteral("text"), manual } };
+            if (keys.isEmpty()) a.insert(QStringLiteral("loose"), value);
+            else a.insert(QStringLiteral("arguments"), QJsonObject{ { keys.first(), value } });
+            startActions(m_idx, QJsonArray{ a });
         }
 
         void logAction(const QJsonObject& action, const QString& status, const QString& text)
@@ -2043,30 +2043,13 @@ namespace
                     return;
                 }
                 QJsonObject a = m_run.list.at(m_run.pos).toObject();
-                // From the mapping of the project: the predefined key "resumed" tells the
-                // application whether the run already carries a verdict (§6.4, §7).
-                // The value {resumed} does the same in every action (§6.2).
-                QJsonObject args = a.value(QStringLiteral("arguments")).toObject();
-                bool filled = false;
-                if (a.contains(QStringLiteral("field")) && args.contains(QStringLiteral("fortgesetzt")))
-                {
-                    args.insert(QStringLiteral("fortgesetzt"), m_run.resuming);
-                    filled = true;
-                }
-                const QStringList keyNames = args.keys();
-                for (const QString& k : keyNames)
-                    if (isResumedPlaceholder(args.value(k).toString()))
-                    {
-                        args.insert(k, m_run.resuming);
-                        filled = true;
-                    }
-                if (filled)
-                {
-                    a.insert(QStringLiteral("arguments"), args);
-                    m_run.list.replace(m_run.pos, a);
-                }
                 const QString name = a.value(QStringLiteral("action")).toString();
                 const AppControl::Application* app = m_control.application(m_p.application);
+                // Filled at the call: whether the run already carries a verdict (§6.4, §7), and the
+                // names the protocol of the application has for it. The log shows what was sent.
+                a.insert(QStringLiteral("arguments"), argumentsFor(a, app ? app->p : STS_P_MAJOR, m_run.resuming));
+                a.remove(QStringLiteral("loose"));
+                m_run.list.replace(m_run.pos, a);
                 if (!app)
                 {
                     actionDone(QStringLiteral("disconnected"), QStringLiteral("keine Anwendung verbunden"));
@@ -2079,7 +2062,7 @@ namespace
                     return;
                 }
                 const QStringList flags = flagsOf(name);
-                if (m_run.resuming && flags.contains(QLatin1String("nur_erstlauf")))
+                if (m_run.resuming && flags.contains(QLatin1String("first_run_only")))
                 {
                     logAction(a, QStringLiteral("skipped"),
                           QStringLiteral("nur im ersten Lauf — beim Fortsetzen wird nicht abgeräumt"));
@@ -2089,8 +2072,8 @@ namespace
 
                 // Time limit per call 10 s, in JSON changeable per action as "timeout" in seconds;
                 // if the action waits for the human, there is none.
-                m_run.cancellable = flags.contains(QLatin1String("wartet_auf_mensch"));
-                m_run.ended = flags.contains(QLatin1String("beendet_anwendung"));
+                m_run.cancellable = flags.contains(QLatin1String("waits_for_human"));
+                m_run.ended = flags.contains(QLatin1String("ends_application"));
                 m_run.oldPid = app->pid;
                 const int timeoutMs = m_run.cancellable ? 0 : a.value(QStringLiteral("timeout")).toInt(10) * 1000;
                 m_actionState->setText((m_run.cancellable ? QStringLiteral("wartet auf die Anwendung: %1")
@@ -2845,9 +2828,16 @@ namespace
             check(g0.size() == 2
                    && g0.at(0).toObject().value(QStringLiteral("arguments")).toObject().value(QStringLiteral("datei")).toString()
                           == QLatin1String("asset\\sicht test\\a.lvcomp")
-                   && g0.at(1).toObject().value(QStringLiteral("arguments")).toObject().value(QStringLiteral("wert")).toString()
+                   && argumentsFor(g0.at(1).toObject(), 2, false).value(QStringLiteral("value")).toString()
                           == QLatin1String("an"),
-                   QStringLiteral("Werte in \"…\" behalten Leerzeichen und \\; ein Wert ohne Schlüssel heißt wert"));
+                   QStringLiteral("Werte in \"…\" behalten Leerzeichen und \\; ein Wert ohne Schlüssel heißt value"));
+            const QJsonObject mapped{ { QStringLiteral("field"), QStringLiteral("test_db") }, { QStringLiteral("loose"), QStringLiteral("an") },
+                { QStringLiteral("arguments"), QJsonObject{ { QStringLiteral("resumed"), false }, { QStringLiteral("lauf"), QStringLiteral("{resumed}") } } } };
+            const QJsonObject own{ { QStringLiteral("arguments"), QJsonObject{ { QStringLiteral("resumed"), QStringLiteral("x") }, { QStringLiteral("value"), 1 } } } };
+            check(argumentsFor(mapped, 1, true) == QJsonObject{ { QStringLiteral("wert"), QStringLiteral("an") }, { QStringLiteral("fortgesetzt"), true }, { QStringLiteral("lauf"), true } }
+                   && argumentsFor(mapped, 2, true) == QJsonObject{ { QStringLiteral("value"), QStringLiteral("an") }, { QStringLiteral("resumed"), true }, { QStringLiteral("lauf"), true } }
+                   && argumentsFor(own, 1, true) == own.value(QStringLiteral("arguments")).toObject(),
+                   QStringLiteral("Argumente je Protokoll: P 1 bekommt wert und fortgesetzt, P 2 value und resumed; eigene Schlüssel der Anwendung bleiben"));
             const QJsonArray g2 = actionsOf(p, idx("G2"));
             check(g2.size() == 3
                    && g2.at(2).toObject().value(QStringLiteral("arguments")).toObject().value(QStringLiteral("edit")).toString()
@@ -2958,10 +2948,10 @@ namespace
                    && pe.notes.isEmpty() && actionsOf(pe, 2).size() == 2 && !pe.steps.at(1).toObject().contains(QStringLiteral("actions"))
                    && pe.teardown.at(1).toObject().value(QStringLiteral("when")).toString() == QLatin1String("db"),
                    QStringLiteral("JSON-Liste: englische und deutsche Form ergeben dieselben Schritte, Aktionen und Nachbereitung"));
-            check(prep.size() == 2 && prep.at(0).toObject().value(QStringLiteral("arguments")).toObject().contains(QStringLiteral("fortgesetzt"))
+            check(prep.size() == 2 && prep.at(0).toObject().value(QStringLiteral("arguments")).toObject().contains(QStringLiteral("resumed"))
                    && prep.at(1).toObject().value(QStringLiteral("arguments")).toObject()
                           == QJsonObject{ { QStringLiteral("when"), QStringLiteral("1") }, { QStringLiteral("action"), QStringLiteral("x") } },
-                   QStringLiteral("Argumente gehören der Anwendung: ihre Schlüssel bleiben; resumed geht unter P 1 als fortgesetzt"));
+                   QStringLiteral("Argumente gehören der Anwendung: ihre Schlüssel bleiben, daneben steht resumed"));
             check(found.size() == 2 && found.contains(QFileInfo(listE).absoluteFilePath()) && sameRun,
                    QStringLiteral("*.testprotocol.json wird gefunden; eine umbenannte Liste behält ihre Läufe"));
         }
@@ -3043,8 +3033,8 @@ namespace
             const QJsonObject st = onDisk.value(QStringLiteral("control")).toObject();
             check(st.value(QStringLiteral("application")).toString() == g
                    && st.value(QStringLiteral("version")).toString() == QLatin1String("1.2.3")
-                   && st.value(QStringLiteral("product")).toString() == QLatin1String(STS_PRODUKT)
-                   && st.value(QStringLiteral("p")).toInt() == 1 && st.value(QStringLiteral("s")).toString() == QStringLiteral("%1.%2").arg(STS_S_MAJOR).arg(STS_S_MINOR)
+                   && st.value(QStringLiteral("product")).toString() == QLatin1String(STS_PRODUCT)
+                   && st.value(QStringLiteral("p")).toInt() == STS_P_MAJOR && st.value(QStringLiteral("s")).toString() == QStringLiteral("%1.%2").arg(STS_S_MAJOR).arg(STS_S_MINOR)
                    && st.value(QStringLiteral("state")).toString() == QLatin1String("connected"),
                    QStringLiteral("das Testlog trägt den Block steuerung: Anwendung, Version, Produkt, P, S, Zustand"));
             const QJsonObject build = onDisk.value(QStringLiteral("build")).toObject();
@@ -3052,7 +3042,7 @@ namespace
             check(connected && !connected->exe.isEmpty()
                    && build.value(QStringLiteral("exe")).toString() == connected->exe
                    && QDateTime::fromString(build.value(QStringLiteral("exe_timestamp")).toString(), Qt::ISODate).isValid(),
-                   QStringLiteral("build im Testlog nennt die Exe der verbundenen Anwendung aus hallo (%1)")
+                   QStringLiteral("build im Testlog nennt die Exe der verbundenen Anwendung aus hello (%1)")
                        .arg(build.value(QStringLiteral("exe")).toString()));
 
             // Restart: the first action ends the application, the second runs after reconnecting.
@@ -3100,7 +3090,7 @@ namespace
             QDir(projectDir.absolutePath()).removeRecursively();
 
             // All fields point to actions of the probe: echo sends the arguments back, ende ends it
-            // (like an action with STS_BEENDET_ANWENDUNG).
+            // (like an action with STS_ENDS_APPLICATION).
             const QJsonObject projectJson{
                 { QStringLiteral("schema"), 1 },
                 { QStringLiteral("anwendung"), g },
@@ -3228,7 +3218,7 @@ namespace
 
             auto status = [](const QJsonArray& log, int n) { return log.at(n).toObject().value(QStringLiteral("status")).toString(); };
             auto text = [](const QJsonArray& log, int n) { return log.at(n).toObject().value(QStringLiteral("text")).toString(); };
-            // S 1.1: the probe reports »probe« as standing even before connecting.
+            // The probe reports »probe« as standing even before connecting.
             check(waitUntil([&] { return stateOf(QStringLiteral("probe")) == 1; }, 3000)
                    && !m_standingNotice->isHidden() && !m_standingBtn->isHidden()
                    && m_standingText->text().contains(QStringLiteral("steht noch: probe (steht schon)")),
@@ -3245,10 +3235,10 @@ namespace
                    && text(log, 0).contains(QLatin1String("\"projekt\":\"P\"")) && text(log, 0).contains(QLatin1String("meinetestdb"))
                    && text(log, 2).contains(QLatin1String("examples/demo.project.json")),
                    QStringLiteral("Vorbereitung: Test-DB (mit seed) zuerst, dann Tabs schließen, dann öffnen"));
-            check(text(log, 0).contains(QLatin1String("\"fortgesetzt\":false"))
-                   && !text(log, 2).contains(QLatin1String("fortgesetzt"))
+            check(text(log, 0).contains(QLatin1String("\"resumed\":false"))
+                   && !text(log, 2).contains(QLatin1String("resumed"))
                    && m_p.testDb.value(QStringLiteral("active")).toBool(),
-                   QStringLiteral("Test-DB: der vorbelegte Schlüssel fortgesetzt ist im neuen Lauf false; nach ok steht test_db.active"));
+                   QStringLiteral("Test-DB: der vorbelegte Schlüssel resumed ist im neuen Lauf false; nach ok steht test_db.active"));
 
             m_withoutClipboard = true;
             showStep(findStep(QStringLiteral("s-01")));
@@ -3329,9 +3319,9 @@ namespace
             click(QStringLiteral("▶ Ausführen"));
             waitUntil([&] { return !m_run.active; }, 15000);
             log = triggeredActions(QStringLiteral("V0"));
-            check(log.size() == 6 && text(log, 3).contains(QLatin1String("\"fortgesetzt\":true"))
+            check(log.size() == 6 && text(log, 3).contains(QLatin1String("\"resumed\":true"))
                    && readJson(m_logPath).value(QStringLiteral("test_db")).toObject().value(QStringLiteral("active")).toBool(),
-                   QStringLiteral("Test-DB: nach einer Bewertung ist fortgesetzt true; test_db.active steht wieder"));
+                   QStringLiteral("Test-DB: nach einer Bewertung ist resumed true; test_db.active steht wieder"));
             check(!m_standingNotice->isHidden() && m_standingText->text().contains(QStringLiteral("steht noch: probe (hergestellt)")),
                    QStringLiteral("Zustand: nach der Vorbereitung steht er wieder, die Zeile sagt es"));
             startActions(v0, QJsonArray{ QJsonObject{ { QStringLiteral("action"), QStringLiteral("echo") },
@@ -3349,7 +3339,7 @@ namespace
                    && status(triggeredActions(QStringLiteral("s-02")), 0) == QLatin1String("ok"),
                    QStringLiteral("restart: die abgebildete Aktion beendet die Anwendung, ohne dass der Tester einen Fehler meldet"));
             check(m_endNotice->isHidden(),
-                   QStringLiteral("Beenden: nach einer Aktion mit beendet_anwendung bietet der Tester das Beenden nicht an"));
+                   QStringLiteral("Beenden: nach einer Aktion mit ends_application bietet der Tester das Beenden nicht an"));
 
             // A begun run is opened again, then the application connects and reports its state: both
             // leave the test log on disk byte for byte as it is.
@@ -3374,7 +3364,7 @@ namespace
                 waitUntil([&] { return m_control.application(g) == nullptr; }, 5000);
             }
 
-            // If an application reports with a project file in its hallo, the tester opens its lists.
+            // If an application reports with a project file in its hello, the tester opens its lists.
             const QDir two(d.filePath(QStringLiteral("projekt2")));
             QDir(two.absolutePath()).removeRecursively();
             const QString projectTwo = two.filePath(QStringLiteral(".sichttest/zwei.projekt.json"));
@@ -3388,7 +3378,7 @@ namespace
             startProbe(app, QStringLiteral("application"), m_selfTestChannel, projectTwo);
             check(waitUntil([&] { return m_control.application(g) != nullptr; }, 10000)
                    && QFileInfo(project().path) == QFileInfo(projectTwo) && m_p.path.endsWith(QLatin1String("Zwei.md")),
-                   QStringLiteral("hallo nennt eine Projektdatei: der Tester öffnet deren Listen (Name frei; ohne listen: der Root)"));
+                   QStringLiteral("hello nennt eine Projektdatei: der Tester öffnet deren Listen (Name frei; ohne listen: der Root)"));
             bool ended = false;
             m_control.call(g, QStringLiteral("ende"), {}, {}, 5000, [&ended](const QString&, const QString&) { ended = true; });
             waitUntil([&] { return ended && app.state() == QProcess::NotRunning; }, 5000);
@@ -3410,7 +3400,7 @@ namespace
                 again.kill();
                 again.waitForFinished(2000);
                 check(waitUntil([&] { return m_control.application(g) == nullptr; }, 5000) && m_endNotice->isHidden(),
-                       QStringLiteral("Beenden: nach einem Abriss (kein tschuess) kein Hinweis"));
+                       QStringLiteral("Beenden: nach einem Abriss (kein goodbye) kein Hinweis"));
             }
             {
                 m_startedByApplication = false;
@@ -3426,7 +3416,7 @@ namespace
                        QStringLiteral("Beenden: ein von Hand gestarteter Tester bietet das Beenden nicht an"));
             }
 
-            // Question before fragt_nach (§3): the check mark holds until the tester ends.
+            // Question before asks_first (§3): the check mark holds until the tester ends.
             {
                 bool seen = false;
                 auto respond = [&](bool mark) {
@@ -3464,7 +3454,7 @@ namespace
                 m_dontAskAgain = false;
             }
 
-            // Started but no hallo: a message of its own (§6.3). Here the exe ends at once.
+            // Started but no hello: a message of its own (§6.3). Here the exe ends at once.
             m_startTimeoutMs = 300;
             m_reportedExe.clear();
             click(QStringLiteral("▶ Exe starten"));
@@ -3485,10 +3475,10 @@ namespace
         bool      m_teardownOffered = false;     // already offered in this run
         bool      m_prepared = false;      // an action of the preparation ran with ok in this session
         bool      m_closesAfter = false;
-        QString   m_projectNamed;           // project file named explicitly (command line or hallo)
-        bool      m_dontAskAgain = false;  // check mark of the question before fragt_nach; holds until the tester ends
+        QString   m_projectNamed;           // project file named explicitly (command line or hello)
+        bool      m_dontAskAgain = false;  // check mark of the question before asks_first; holds until the tester ends
         bool      m_startedByApplication = false;   // called with --control
-        bool      m_endByAction = false;  // an action with beendet_anwendung has run: the end is intended
+        bool      m_endByAction = false;  // an action with ends_application has run: the end is intended
         QWidget*  m_endNotice = nullptr;
         QLabel*   m_endText = nullptr;
         indicator::Weighting m_weighting;   // manual and git layer of the project
@@ -3513,14 +3503,14 @@ namespace
         QWidget*  m_standingNotice = nullptr;   // »In … steht noch: …« (still standing) with a button, or the warning when resuming
         QLabel*   m_standingText = nullptr;
         QPushButton* m_standingBtn = nullptr;
-        QHash<QString, QString> m_reportedExe;   // application → exe from its last hallo
+        QHash<QString, QString> m_reportedExe;   // application → exe from its last hello
         QSet<qint64> m_seen;               // pids whose connection has already been evaluated
         QTimer    m_startTimer;
         int       m_startTimeoutMs = 15000;
 
         ActionRun      m_run;
         quint64   m_token = 0;
-        bool      m_withoutAsking = false;   // self-test only: no question before fragt_nach
+        bool      m_withoutAsking = false;   // self-test only: no question before asks_first
         QTimer    m_reconnectTimer;
         QPushButton* m_establishBtn = nullptr;
         QPushButton* m_preparationBtn = nullptr;

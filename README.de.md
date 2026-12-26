@@ -54,7 +54,7 @@ SichtTest_Helper/
 │   ├── Indicator.hpp/.cpp      der Nachtest-Indikator
 │   ├── AppControl.hpp/.cpp     Anwendungen annehmen, Aktionen aufrufen
 │   └── Channel.hpp/.cpp        die Pipe, auf der das Werkzeug lauscht
-├── projects/libs/SichttestSteuerung/   die DLL für die geprüfte Anwendung (ohne Qt)
+├── projects/libs/SichttestControl/   die DLL für die geprüfte Anwendung (ohne Qt)
 │   ├── include/                die drei Köpfe: C, C++, Qt
 │   └── src/                    Kanal, Protokoll, Schnittstelle
 └── projects/exec/ControlProbe/, ControlProbeQt/   kleine Anwendungen für den Selbsttest
@@ -75,7 +75,7 @@ cmake --preset windows-ninja-release-clang
 cmake --build --preset build-ninja-release-clang
 ```
 
-Das baut alle Targets: das Werkzeug, die DLL `SichttestSteuerung1.dll` und die zwei Gegenproben,
+Das baut alle Targets: das Werkzeug, die DLL `SichttestControl2.dll` und die zwei Gegenproben,
 die der Selbsttest braucht.
 
 Exe: `out/build/windows-ninja-release-clang/exec/Sichttest/bin/Release/Sichttest.exe`
@@ -160,7 +160,7 @@ eine ohne Aktionen.
 ```
 
 - Form: `` `action: <name> [wert] [schlüssel=wert …]` ``, Werte mit Leerzeichen in `"…"`. Ein Wert
-  ohne Schlüssel kommt als Argument `wert` an. Im Fenster stehen die Stücke nicht im Text.
+  ohne Schlüssel kommt als Argument `value` an (bei einer DLL bis v0.4.0 als `wert`). Im Fenster stehen die Stücke nicht im Text.
 - Ein Punkt, dessen Titel mit **Prepare** oder **Vorbereiten** beginnt, ist eine Vorbereitung: kein Urteil,
   dafür **▶ Ausführen** und **Weiter →**; er zählt nicht mit. Vor dem ersten Abschnitt gilt er
   für die ganze Liste.
@@ -242,7 +242,7 @@ Schlüssel wählt die Projektdatei frei.
   (`setup.open:` geht, `test_db:` wegen des Unterstrichs nicht).
 - **Argument:** der Wert geht unter dem ersten Schlüssel mit, den die Zeile in `mapping`
   nach der Aktion nennt (`pfad` bei `"datei": "datei_oeffnen pfad"`); nennt sie keinen, heißt
-  er `wert`.
+  er `value`.
 - **Verbunden:** die Aktion läuft wie über **▶ Herstellen**; die Antwort der Anwendung steht in
   der Zeile neben den Aktionsknöpfen, und das Testlog führt den Aufruf unter `actions` des
   gezeigten Schritts.
@@ -262,7 +262,7 @@ Eine Zeile in `mapping` nennt nach dem Namen der Aktion die Schlüssel, die als 
 mitgehen (`"test_db": "testdb_einrichten name seed"`); sie kommen unverändert aus dem Feld der
 Liste. Der Schlüssel **`resumed`** ist vorbelegt: ihn füllt das Werkzeug beim Aufruf mit
 `true`, wenn der Lauf schon eine Bewertung trägt, sonst mit `false`; die Anwendung bekommt ihn als
-`fortgesetzt` (Protokoll P 1). Antwortet die Aktion aus
+`resumed` (mit einer DLL bis v0.4.0 als `fortgesetzt`). Antwortet die Aktion aus
 `test_db` mit `ok`, steht im Testlog `test_db.active: true`; nach einem `ok` der Aktion aus
 `test_db.end` steht es auf `false`.
 
@@ -294,7 +294,7 @@ für den Ordner der Liste nennt:
 
 | Datei | Inhalt |
 |---|---|
-| `<Liste>_<Zeit>.testlog.json` | der Lauf: je Schritt `result` (`pass`, `pass_remark`, `fail`, `skip`, `open`), `remark`, `screenshots`, `rated`, `rated_at` (Zeitpunkt des Urteils, ISO), bei ausgelösten Aktionen `actions`; dazu `build` und `summary`. Aus der Liste gehen `setup`, `test_db` und `areas` unverändert mit, die Nachbereitung steht unter `teardown_actions`. War eine Anwendung verbunden, nennt `steuerung` ihren Namen, ihre Version, die Version der DLL (`produkt`), `p`, `s` und den `zustand` der Verbindung |
+| `<Liste>_<Zeit>.testlog.json` | der Lauf: je Schritt `result` (`pass`, `pass_remark`, `fail`, `skip`, `open`), `remark`, `screenshots`, `rated`, `rated_at` (Zeitpunkt des Urteils, ISO), bei ausgelösten Aktionen `actions`; dazu `build` und `summary`. Aus der Liste gehen `setup`, `test_db` und `areas` unverändert mit, die Nachbereitung steht unter `teardown_actions`. War eine Anwendung verbunden, nennt `control` ihren Namen, ihre Version, die Version der DLL (`product`), `p`, `s` und den `state` der Verbindung |
 | `<Liste>_<Zeit>.report.md` | derselbe Stand zum Lesen: zuerst Fail und Pass mit Befund samt Bemerkung und Bildern, dann Übersprungen, Offen, Pass |
 | `<Liste>_<Zeit>_<Kennung>_<n>.png` | die Screenshots |
 | `test-results.sqlite` | je Ablage eine kleine SQLite-Datei über alle Läufe: je Lauf Summe und Build, je Schritt Urteil, Bemerkung und der Build, gegen den es fiel. Das Testlog bleibt die Wahrheit, die Datei ist der Index dazu |

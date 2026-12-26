@@ -28,6 +28,7 @@ set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/Results.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Indicator.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Keys.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/ProtocolP1.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Channel.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Project.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Protocol.hpp"
@@ -37,7 +38,7 @@ set(_local_headers
 # Only the header of the DLL (versions of S and P): the tester never loads the DLL.
 set(_local_includes
     "${CMAKE_CURRENT_LIST_DIR}"
-    "${CMAKE_SOURCE_DIR}/projects/libs/SichttestSteuerung/include"
+    "${CMAKE_SOURCE_DIR}/projects/libs/SichttestControl/include"
 )
 
 set(_local_templates

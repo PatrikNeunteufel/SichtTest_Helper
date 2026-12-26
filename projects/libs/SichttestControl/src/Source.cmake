@@ -2,8 +2,8 @@
 # Source.cmake for library src/
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
-# Location: projects/libs/SichttestSteuerung/src/Source.cmake
-# Target:   SichttestSteuerung — DLL for controlling the application under test (without Qt)
+# Location: projects/libs/SichttestControl/src/Source.cmake
+# Target:   SichttestControl — DLL for controlling the application under test (without Qt)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -23,9 +23,9 @@ set(_local_sources
 set(_local_headers
     "${CMAKE_CURRENT_LIST_DIR}/Json.hpp"
     "${CMAKE_CURRENT_LIST_DIR}/Channel.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/sichttest_steuerung.h"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/sichttest_steuerung.hpp"
-    "${CMAKE_CURRENT_LIST_DIR}/../include/sichttest_steuerung_qt.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/sichttest_control.h"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/sichttest_control.hpp"
+    "${CMAKE_CURRENT_LIST_DIR}/../include/sichttest_control_qt.hpp"
 )
 
 set(_local_includes

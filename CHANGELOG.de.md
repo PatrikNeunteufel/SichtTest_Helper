@@ -14,9 +14,17 @@ eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei
   Anwendungen, ein Beispielprojekt in [examples/project/](examples/project/),
   [Veröffentlichen](docs/Releasing.de.md) (ersetzt `docs/GitHub_Einrichtung.md`). `beispiele/`
   heißt jetzt `examples/`.
-- Code auf Englisch: Dateinamen, Bezeichner und Kommentare des Werkzeugs, das Innere der DLL, die
-  Anwendungen für den Selbsttest und der git-Hook. Schnittstelle S, Protokoll P, Dateiformate,
-  Kommandozeile und die Texte im Fenster sind unverändert.
+- Code auf Englisch: Dateinamen, Bezeichner und Kommentare des Werkzeugs, der DLL, der Anwendungen für den
+  Selbsttest und des git-Hooks. Die Texte im Fenster sind unverändert.
+- **Schnittstelle S 2.0:** englische Namen für Header, Klassen, Aufrufe und Schalter (`sichttest_control_qt.hpp`,
+  `sichttest::Control::load`, `STS_ASKS_FIRST`, Define `SICHTTEST_AVAILABLE`); die Aufrufe sind die von S 1.1. Die
+  DLL heißt `SichttestControl2.dll` und nennt ihre Gründe auf Englisch. Anwendungen stellen um, wenn sie ihren Pin
+  heben ([Tabelle](docs/Integration_Guide.de.md#von-s-1-bis-v040-auf-s-2)).
+- **Protokoll P 2.0:** englische Namen für Nachrichten, Felder, Schalter und Status. Der Tester spricht P 1 und
+  P 2, Anwendungen mit v0.2.0 bis v0.4.0 laufen also weiter
+  ([Spezifikation §4.1](docs/Specification.de.md#41-die-deutsche-form-p-1)). Anwendungen mit P 2 bekommen `value` und
+  `resumed` statt `wert` und `fortgesetzt`. Ein Tester bis v0.4.0 lehnt eine Anwendung mit P 2 ab und nennt den
+  Grund.
 - **Projektdatei und Listen auf Englisch:** `sichttest.project.json` (`schema` 2) mit `application`,
   `lists`, `mapping`, …; `*.testprotocol.json`; in Markdown `` `action: …` ``, `**Application:**` und
   **Prepare**. Die deutsche Form wird weiter gelesen, samt Dateinamen; bestehende Dateien müssen sich nicht

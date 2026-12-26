@@ -10,7 +10,7 @@
 #   include(cmake/sichttest.cmake)
 #
 # If the package can neither be found in the cache nor fetched, configure warns,
-# SICHTTEST_VORHANDEN stays undefined and the application builds without
+# SICHTTEST_AVAILABLE stays undefined and the application builds without
 # control. For development, -DSICHTTEST_LOCAL_DIR=<unpacked package> replaces
 # the pin.
 # ==============================================================================
@@ -29,8 +29,8 @@ craft_package_deploy(
     ROOT          "${MYAPP_SICHTTEST_ROOT}"
     NAME          sichttest
     INCLUDE_DIRS  include                          # PRIVATE to MyApp
-    DEFINE        SICHTTEST_VORHANDEN              # set only when the package is there
-    RUNTIME_FILES bin/SichttestSteuerung1.dll      # next to MyApp.exe
+    DEFINE        SICHTTEST_AVAILABLE              # set only when the package is there
+    RUNTIME_FILES bin/SichttestControl2.dll      # next to MyApp.exe
     RUNTIME_DIRS  sichttest)                       # the tester with its own Qt, as subfolder
 
 if(MYAPP_SICHTTEST_ROOT)

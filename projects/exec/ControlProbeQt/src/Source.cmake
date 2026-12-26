@@ -3,7 +3,7 @@
 # CMake Architecture V2 - Source Collection
 # ==============================================================================
 # Location: projects/exec/ControlProbeQt/src/Source.cmake
-# Target:   ControlProbeQt — Qt application, checks sichttest_steuerung_qt.hpp (self-test)
+# Target:   ControlProbeQt — Qt application, checks sichttest_control_qt.hpp (self-test)
 # ==============================================================================
 
 dbg(${DBG_OFTEN}
@@ -24,7 +24,7 @@ set(_local_headers
 # Only the headers: the probe is not linked against the DLL, it loads it at run time.
 set(_local_includes
     "${CMAKE_CURRENT_LIST_DIR}"
-    "${CMAKE_SOURCE_DIR}/projects/libs/SichttestSteuerung/include"
+    "${CMAKE_SOURCE_DIR}/projects/libs/SichttestControl/include"
 )
 
 set(_local_templates

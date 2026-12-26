@@ -39,21 +39,21 @@ Aktion entscheiden:
 
 | Frage | Wenn ja |
 |---|---|
-| Kann sie etwas zerstören, das der Mensch vermissen würde (Tabs schließen, Ungespeichertes verwerfen) — ohne selbst zu fragen? | Schalter `STS_FRAGT_NACH`: der Tester fragt vorher |
-| Räumt sie ab, statt herzustellen, gehört also nur an den Anfang eines neuen Laufs? | Schalter `STS_NUR_ERSTLAUF`: entfällt beim Fortsetzen |
-| Öffnet sie einen Dialog in MyApp, dauert also so lange, wie der Mensch braucht? | Schalter `STS_WARTET_AUF_MENSCH`: keine Frist. Nie zusammen mit `STS_FRAGT_NACH` |
-| Endet MyApp nach der Antwort oder startet neu? | Schalter `STS_BEENDET_ANWENDUNG`: der Tester wartet auf die neue Verbindung |
+| Kann sie etwas zerstören, das der Mensch vermissen würde (Tabs schließen, Ungespeichertes verwerfen) — ohne selbst zu fragen? | Schalter `STS_ASKS_FIRST`: der Tester fragt vorher |
+| Räumt sie ab, statt herzustellen, gehört also nur an den Anfang eines neuen Laufs? | Schalter `STS_FIRST_RUN_ONLY`: entfällt beim Fortsetzen |
+| Öffnet sie einen Dialog in MyApp, dauert also so lange, wie der Mensch braucht? | Schalter `STS_WAITS_FOR_HUMAN`: keine Frist. Nie zusammen mit `STS_ASKS_FIRST` |
+| Endet MyApp nach der Antwort oder startet neu? | Schalter `STS_ENDS_APPLICATION`: der Tester wartet auf die neue Verbindung |
 
 Zwei Regeln machen fortgesetzte Läufe möglich:
 
 - **Aktionen der Vorbereitung sind wiederholbar.** Beim Fortsetzen bereitet der Tester erneut vor
-  (ohne `STS_NUR_ERSTLAUF`). Eine Aktion, die eine Datei öffnet, antwortet `ok`, wenn die Datei
+  (ohne `STS_FIRST_RUN_ONLY`). Eine Aktion, die eine Datei öffnet, antwortet `ok`, wenn die Datei
   schon offen ist.
-- **Nie `ok` ohne Ergebnis.** Eine Aktion, die einen Zustand herstellt, antwortet `fehler`, wenn der
+- **Nie `ok` ohne Ergebnis.** Eine Aktion, die einen Zustand herstellt, antwortet `error`, wenn der
   Mensch ablehnt oder etwas scheitert, und meldet den Zustand (Schritt 3). Der Tester verlässt sich
   darauf.
 
-Antworten sind `ok`, `fehler` (gescheitert, mit einem Text, der sagt, warum) oder `ungueltig`
+Antworten sind `ok`, `error` (gescheitert, mit einem Text, der sagt, warum) oder `invalid`
 (Argumente passen nicht). Der Text der Antwort erscheint im Tester.
 
 ## 2. Paket beziehen
@@ -70,8 +70,8 @@ und Prüfsumme setzen (aus der `.zip.sha256` des Release). Dann eines von beiden
   daneben legen, `MyApp` durch das eigene Target ersetzen und nach `add_executable` mit
   `include()` einbinden.
 
-In beiden Fällen bekommt das Target den Include-Pfad und das Define `SICHTTEST_VORHANDEN`, nichts
-wird gelinkt, und `SichttestSteuerung1.dll` samt Ordner `sichttest\` (der Tester mit seinem eigenen
+In beiden Fällen bekommt das Target den Include-Pfad und das Define `SICHTTEST_AVAILABLE`, nichts
+wird gelinkt, und `SichttestControl2.dll` samt Ordner `sichttest\` (der Tester mit seinem eigenen
 Qt) wird beim Bauen neben die Exe kopiert. Lässt sich das Paket nicht holen, warnt der Configure,
 und MyApp baut ohne Steuerung. Den Zwischenspeicher (`.externals/` oder das eigene `CACHE_DIR`)
 nicht versionieren.
@@ -84,27 +84,27 @@ dann nicht.
 
 [templates/integration/SichttestIntegration.hpp](../templates/integration/SichttestIntegration.hpp)
 und [.cpp](../templates/integration/SichttestIntegration.cpp) kopieren und anpassen. Die Vorlage ist
-für Qt (`sichttest_steuerung_qt.hpp`); ohne Qt gibt es `sichttest_steuerung.hpp`, deren Klasse
-`sichttest::Sitzung` die Argumente als JSON-Text übergibt.
+für Qt (`sichttest_control_qt.hpp`); ohne Qt gibt es `sichttest_control.hpp`, deren Klasse
+`sichttest::Session` die Argumente als JSON-Text übergibt.
 
 Worauf es ankommt:
 
-- **Eine `.cpp`, hinter `#ifdef SICHTTEST_VORHANDEN`.** Die Köpfe binden `<windows.h>` ein; aus
+- **Eine `.cpp`, hinter `#ifdef SICHTTEST_AVAILABLE`.** Die Köpfe binden `<windows.h>` ein; aus
   eigenen Köpfen heraushalten. Ohne das Define übersetzt die Datei zu nichts.
-- **Nur bei `--testing`.** `sichttest::Steuerung::lade("MyApp", version, &grund)` lädt die DLL aus
-  dem Ordner der Exe; fehlt sie oder passt sie nicht, kommt nichts zurück — `grund` einmal zeigen
+- **Nur bei `--testing`.** `sichttest::Control::load("MyApp", version, &reason)` lädt die DLL aus
+  dem Ordner der Exe; fehlt sie oder passt sie nicht, kommt nichts zurück — `reason` einmal zeigen
   und weiterlaufen.
-- **Erst anmelden, dann verbinden.** `aktion(name, beschreibung, parameterHinweis, rueckruf,
-  schalter)` je Aktion, danach `verbinde()`. `verbinde()` erst rufen, wenn MyApp gesteuert werden
+- **Erst anmelden, dann verbinden.** `registerAction(name, beschreibung, parameterHinweis, rueckruf,
+  schalter)` je Aktion, danach `connect()`. `connect()` erst rufen, wenn MyApp gesteuert werden
   kann (nach dem Wiederherstellen des Startzustands): vorher läuft kein Rückruf, danach laufen alle
   im GUI-Thread.
-- **Zustände melden**, die die Anwendung herstellt und abräumt: `meldeZustand("test_db", true,
-  name)` beim Herstellen, `meldeZustand("test_db", false)` wenn er weg ist — auch für einen Zustand,
+- **Zustände melden**, die die Anwendung herstellt und abräumt: `reportState("test_db", true,
+  name)` beim Herstellen, `reportState("test_db", false)` wenn er weg ist — auch für einen Zustand,
   der aus einer früheren Sitzung übrig ist. Der Tester bietet dann die passende Nachbereitung von
   selbst an.
-- **Wahlweise:** `beiEnde([](bool geordnet) { … })` meldet, dass der Tester gegangen ist.
+- **Wahlweise:** `onEnd([](bool orderly) { … })` meldet, dass der Tester gegangen ist.
 - **Pfade kommen unverändert an.** Ein Pfad-Argument ist genau das, was in der Liste steht; in
-  MyApp auflösen (der Aufruf trägt dazu `basis`, den Root des Projekts, als Angebot) und ablehnen,
+  MyApp auflösen (der Aufruf trägt dazu `base`, den Root des Projekts, als Angebot) und ablehnen,
   was nicht geöffnet werden soll.
 
 Eine Anwendung, die je Exe nur eine Instanz zulässt: startet der Tester MyApp selbst (`start` in
@@ -128,7 +128,7 @@ ab dem Root des Repos.
 ## 5. Listen
 
 **Markdown** ([templates/Sichttest_List.de.md](../templates/Sichttest_List.de.md)): eine
-gewöhnliche Checkliste; eine Aktion ist ein Code-Stück `` `action: <name> [schlüssel=wert …]` `` im
+gewöhnliche Checkliste; eine Aktion ist ein Code-Stück `` `action: <name> [schlüssel=value …]` `` im
 Punkt, zu dem sie gehört. Ein Punkt mit dem Titel **Prepare …** oder **Vorbereiten …** ist eine Vorbereitung ohne
 Urteil; `` `action: @A0` `` übernimmt die Aktionen des Punkts `A0`. Die
 deutsche Form der festen Wörter wird weiter gelesen
@@ -164,7 +164,7 @@ wieder zu prüfen ist.
 
 ## 7. Ausprobieren
 
-1. MyApp bauen. Neben `MyApp.exe` liegen `SichttestSteuerung1.dll` und der Ordner `sichttest\`;
+1. MyApp bauen. Neben `MyApp.exe` liegen `SichttestControl2.dll` und der Ordner `sichttest\`;
    das Configure-Log nennt das Paket.
 2. `MyApp.exe --testing` starten. Der Tester öffnet sich von selbst (oder verbindet sich mit einem
    laufenden) und zeigt die Listen des Projekts; seine Statuszeile nennt MyApp und ihre Version.
@@ -176,10 +176,10 @@ wieder zu prüfen ist.
 |---|---|
 | `--testing` meldet, die DLL fehle | das Paket wurde beim Configure nicht gefunden (siehe Warnung), oder die Exe wurde nach dem Wechsel des Pins nicht neu gebaut |
 | der Tester meldet die Fassungen als unverträglich | der Pin von MyApp ist für den Tester zu alt oder zu neu; Pin heben oder Tester erneuern |
-| „gestartet, aber nicht verbunden“ | MyApp läuft schon ohne `--testing`, oder `verbinde()` wird nie erreicht |
+| „gestartet, aber nicht verbunden“ | MyApp läuft schon ohne `--testing`, oder `connect()` wird nie erreicht |
 | „Die Projektdatei … liegt nicht in einem Ordner .sichttest.“ | die Projektdatei liegt nicht in einem Ordner namens `.sichttest` |
 | alte DLL nach dem Wechsel der Version | die Exe neu bauen; wurde unter derselben Version neu geschnürt, `.externals/sichttest/<version>/` löschen |
-| eine Aktion tut nichts, am Punkt steht „von Hand:“ | MyApp hat `fehler`, `unbekannt` oder `ungueltig` geantwortet; der Grund steht rot am Punkt und im Testlog unter `actions` |
+| eine Aktion tut nichts, am Punkt steht „von Hand:“ | MyApp hat `error`, `unknown` oder `invalid` geantwortet; der Grund steht rot am Punkt und im Testlog unter `actions` |
 
 ## Aktualisieren
 
@@ -187,3 +187,29 @@ Version und Prüfsumme in `sichttest.pin` ändern, konfigurieren, bauen. Die Sch
 versioniert (§5 der Spezifikation): eine Anwendung, die gegen ältere Köpfe übersetzt ist, läuft mit
 einer neueren DLL derselben großen Fassung weiter, und der Tester spricht die aktuelle und die
 vorige Fassung des Protokolls. [CHANGELOG.de.md](../CHANGELOG.de.md) sagt, was je Version dazukam.
+
+### Von S 1 (bis v0.4.0) auf S 2
+
+S 2 hat die Aufrufe von S 1.1 unter englischen Namen. Bis der Pin gehoben wird, ändert sich nichts:
+der Tester spricht weiter mit einer DLL von v0.4.0. Mit dem Heben in einem Zug umbenennen:
+
+| S 1 | S 2 |
+|---|---|
+| `sichttest_steuerung.h`, `.hpp`, `_qt.hpp` | `sichttest_control.h`, `.hpp`, `_qt.hpp` |
+| `SichttestSteuerung1.dll`; `SICHTTEST_VORHANDEN` | `SichttestControl2.dll`; `SICHTTEST_AVAILABLE` |
+| `Steuerung`, `Sitzung`, `Ergebnis`, `Fassung` | `Control`, `Session`, `Result`, `Version` |
+| `lade`, `aktion`, `verbinde`, `pumpe`, `setzeWecker` | `load`, `registerAction`, `connect`, `pump`, `setWaker` |
+| `melde`, `meldeZustand`, `beiEnde` | `notify`, `reportState`, `onEnd` |
+| `zustand`, `letzterFehler`, `fassung` (`.produkt`) | `state`, `lastError`, `version` (`.product`) |
+| `ok`, `fehler`, `ungueltig` | `ok`, `error`, `invalid` |
+| `STS_FEHLER`, `STS_UNBEKANNT`, `STS_UNGUELTIG`, `STS_UNVERTRAEGLICH`, `STS_KEIN_TESTER` | `STS_ERROR`, `STS_UNKNOWN`, `STS_INVALID`, `STS_INCOMPATIBLE`, `STS_NO_TESTER` |
+| `STS_FRAGT_NACH`, `STS_NUR_ERSTLAUF`, `STS_WARTET_AUF_MENSCH`, `STS_BEENDET_ANWENDUNG` | `STS_ASKS_FIRST`, `STS_FIRST_RUN_ONLY`, `STS_WAITS_FOR_HUMAN`, `STS_ENDS_APPLICATION` |
+| `STS_GETRENNT`, `STS_VERBINDET`, `STS_VERBUNDEN`, `STS_ABGELEHNT` | `STS_DISCONNECTED`, `STS_CONNECTING`, `STS_CONNECTED`, `STS_REJECTED` |
+| `sts_oeffne`, `sts_melde_aktion`, `sts_setze_wecker`, `sts_verbinde`, `sts_pumpe`, `sts_schliesse` | `sts_open`, `sts_register_action`, `sts_set_waker`, `sts_connect`, `sts_pump`, `sts_close` |
+| `sts_antwort_text`, `sts_melde`, `sts_melde_zustand`, `sts_bei_ende` | `sts_set_reply_text`, `sts_notify`, `sts_report_state`, `sts_on_end` |
+| `sts_zustand`, `sts_letzter_fehler`, `sts_fassung` | `sts_state`, `sts_last_error`, `sts_version` |
+| Argumente, die Aktionen vom Tester bekommen: `wert`, `fortgesetzt` | `value`, `resumed` |
+
+Die Namen der Aktionen und ihre eigenen Argumente bleiben. Ein Tester bis v0.4.0 lehnt eine
+Anwendung mit S 2 ab und sagt es. `SichttestSteuerung1.dll` neben der Exe löschen; das Verteilen
+entfernt sie nicht. Die DLL nennt ihre Gründe jetzt auf Englisch.
