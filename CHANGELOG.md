@@ -6,6 +6,11 @@ Each version is a Git tag `vX.Y.Z`; from v0.2.0 on, a release on GitHub carries 
 `sichttest-vX.Y.Z-win64.zip` (headers, DLL, tester). Interface **S** and protocol **P** have their
 own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-them-checked)).
 
+## Unreleased
+
+- Template `sichttest.pin` refers to v0.5.0. The integration guide points out that the compiler does not report the renamed
+  argument keys `wert` and `fortgesetzt` ([From S 1 to S 2](docs/Integration_Guide.md#from-s-1-up-to-v040-to-s-2)).
+
 ## v0.5.0 — 2026-12-27 · S 2.0 · P 2.0
 
 - Documentation in English by default, German next to it (`.de.md`). New: the

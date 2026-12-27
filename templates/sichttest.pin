@@ -14,9 +14,9 @@
 # local package build, which changes with every build.
 # ==============================================================================
 
-set(SICHTTEST_VERSION "v0.4.0")
+set(SICHTTEST_VERSION "v0.5.0")
 set(SICHTTEST_URL     "https://github.com/PatrikNeunteufel/SichtTest_Helper/releases/download/${SICHTTEST_VERSION}/sichttest-${SICHTTEST_VERSION}-win64.zip")
-set(SICHTTEST_SHA256  "fdb97654b37c3939abe07a89d439424cecf849a8290eab65278eea7e35a5882e")
+set(SICHTTEST_SHA256  "e198a56cbd58f266f3f8b74f0873ba827ecbbb4a950a83336c371f2e13f4ca23")
 
 # Optional fallback sources when the URL cannot be reached. Relative paths are
 # relative to the folder of this file (for example a local clone of

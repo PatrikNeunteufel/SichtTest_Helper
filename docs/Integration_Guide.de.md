@@ -210,6 +210,9 @@ der Tester spricht weiter mit einer DLL von v0.4.0. Mit dem Heben in einem Zug u
 | `sts_zustand`, `sts_letzter_fehler`, `sts_fassung` | `sts_state`, `sts_last_error`, `sts_version` |
 | Argumente, die Aktionen vom Tester bekommen: `wert`, `fortgesetzt` | `value`, `resumed` |
 
+**Die letzte Zeile meldet der Compiler nicht:** Die Schlüssel sind Zeichenketten. Den Code jeder Aktion,
+die ihre Argumente liest, nach `wert` und `fortgesetzt` durchsuchen, nicht nur die Anbindung selbst.
+
 Die Namen der Aktionen und ihre eigenen Argumente bleiben. Ein Tester bis v0.4.0 lehnt eine
 Anwendung mit S 2 ab und sagt es. `SichttestSteuerung1.dll` neben der Exe löschen; das Verteilen
 entfernt sie nicht. Die DLL nennt ihre Gründe jetzt auf Englisch.

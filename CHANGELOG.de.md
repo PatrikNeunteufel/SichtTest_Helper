@@ -6,6 +6,12 @@ Jede Version ist ein Git-Tag `vX.Y.Z`; ab v0.2.0 trägt ein Release auf GitHub d
 `sichttest-vX.Y.Z-win64.zip` (Köpfe, DLL, Tester). Schnittstelle **S** und Protokoll **P** haben
 eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei-davon-werden-geprüft)).
 
+## Unveröffentlicht
+
+- Die Vorlage `sichttest.pin` verweist auf v0.5.0. Die Anleitung zur Anbindung weist darauf hin, dass der Compiler die
+  umbenannten Schlüssel `wert` und `fortgesetzt` nicht meldet
+  ([Von S 1 auf S 2](docs/Integration_Guide.de.md#von-s-1-bis-v040-auf-s-2)).
+
 ## v0.5.0 — 2026-12-27 · S 2.0 · P 2.0
 
 - Dokumentation englisch als Standard, deutsch daneben (`.de.md`). Neu: die

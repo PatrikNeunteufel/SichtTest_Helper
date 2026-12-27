@@ -202,6 +202,9 @@ tester still speaks with a DLL of v0.4.0. When you raise it, rename in one go:
 | `sts_zustand`, `sts_letzter_fehler`, `sts_fassung` | `sts_state`, `sts_last_error`, `sts_version` |
 | arguments your actions receive from the tester: `wert`, `fortgesetzt` | `value`, `resumed` |
 
+**The compiler does not report the last row:** the keys are strings. Search the code of every action
+that reads its arguments for `wert` and `fortgesetzt`, not only the integration itself.
+
 The names of your actions and their own arguments stay. A tester up to v0.4.0 refuses an
 application with S 2 and says so. Delete `SichttestSteuerung1.dll` next to the executable; the
 deploy step does not remove it. The DLL now reports its reasons in English.
