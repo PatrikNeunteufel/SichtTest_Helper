@@ -7,8 +7,7 @@
 > Anwendung steuert: die C-Schnittstelle **S** der DLL, das Protokoll **P** zwischen DLL und
 > Werkzeug, die Regeln der Versionen, die Listenformate, die Projektdatei, das Laden und das Paket.
 > Es beschreibt die Schnittstelle **S 2.0** und das Protokoll **P 2.0**, also die Produktversion
-> **v0.4.0** und dazu, was das Changelog als unveröffentlicht führt; v0.4.0 selbst hat S 1.1 und
-> P 1.1, dasselbe mit deutschen Namen (§4.1).
+> **v0.5.0**. v0.4.0 hat S 1.1 und P 1.1, dasselbe mit deutschen Namen (§4.1).
 >
 > Eine Anwendung Schritt für Schritt anbinden: [Integration_Guide.de.md](Integration_Guide.de.md).
 > Vorlagen: [templates/](../templates/). Was je Version dazukam: [CHANGELOG.de.md](../CHANGELOG.de.md).
@@ -830,7 +829,7 @@ sichttest-vX.Y.Z-win64/
 ├── bin/        SichttestControl2.dll
 ├── sichttest/  Sichttest.exe mit seinem Qt
 ├── tools/  weighting_autoupdate.py, install_hooks.ps1 (Nachtest-Indikator)
-└── VERSION     drei Zeilen: produkt=0.4.0 · s=2.0 · p=2 (von P nur die große Fassung)
+└── VERSION     drei Zeilen: produkt=0.5.0 · s=2.0 · p=2 (von P nur die große Fassung)
 ```
 
 Gebaut wird das Paket nur als Release, ohne `.pdb`. Verbindlich stehen S und P im Kopf
@@ -845,7 +844,7 @@ beim Bauen als Define `STS_PRODUCT` aus `Solution.json`, die Anwendung fragt sie
 **veröffentlichten** Datei — sie ändert sich mit jedem Schnüren, auch bei gleichem Inhalt:
 
 ```cmake
-set(SICHTTEST_VERSION "v0.4.0")
+set(SICHTTEST_VERSION "v0.5.0")
 set(SICHTTEST_URL     "https://github.com/PatrikNeunteufel/SichtTest_Helper/releases/download/${SICHTTEST_VERSION}/sichttest-${SICHTTEST_VERSION}-win64.zip")
 set(SICHTTEST_SHA256  "<64 Hex-Zeichen>")
 set(SICHTTEST_FALLBACK_PATHS "../SichtTest_Helper/out/package")   # optional

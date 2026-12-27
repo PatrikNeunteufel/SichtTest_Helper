@@ -6,7 +6,7 @@ Each version is a Git tag `vX.Y.Z`; from v0.2.0 on, a release on GitHub carries 
 `sichttest-vX.Y.Z-win64.zip` (headers, DLL, tester). Interface **S** and protocol **P** have their
 own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-them-checked)).
 
-## Unreleased
+## v0.5.0 — 2026-12-27 · S 2.0 · P 2.0
 
 - Documentation in English by default, German next to it (`.de.md`). New: the
   [Specification](docs/Specification.md) (replaces `docs/Konzept_Steuerung.md`), the
@@ -29,8 +29,8 @@ own numbers ([Specification §5](docs/Specification.md#5-three-numbers-two-of-th
 - **Project file and lists in English:** `sichttest.project.json` (`schema` 2) with `application`, `lists`,
   `mapping`, …; `*.testprotocol.json`; `` `action: …` ``, `**Application:**` and **Prepare** in Markdown. The
   German form is still read, file names included; existing files need no change
-  ([Specification §7.2](docs/Specification.md#72-the-german-form)). New files need a tester newer than
-  v0.4.0. An item whose title begins with the word “Prepare” is now a preparation. Templates and
+  ([Specification §7.2](docs/Specification.md#72-the-german-form)). New files need tester
+  v0.5.0 or later. An item whose title begins with the word “Prepare” is now a preparation. Templates and
   examples use the English form; `test-gewichtung.json` is now `test-weighting.json` there.
 - **Test log in English:** `control`, `states`, `step_actions`, `orphaned`; triggered actions with `action`
   and `arguments`; status `error`, `unknown`, `invalid`, `timeout`, `disconnected`, `skipped`, `cancelled`.

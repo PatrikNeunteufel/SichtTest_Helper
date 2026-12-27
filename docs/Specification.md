@@ -5,9 +5,10 @@
 > **Binding.** This document specifies how the tool `Sichttest.exe` drives an application under
 > test: the C interface **S** of the DLL, the protocol **P** between DLL and tool, the version
 > rules, the list formats, the project file, loading and the package. It describes interface
-> **S 2.0** and protocol **P 2.0** and thus product version **v0.4.0** plus what the changelog lists
-> as unreleased; v0.4.0 itself has S 1.1 and P 1.1, the same with German names (§4.1). The German translation ([Specification.de.md](Specification.de.md)) follows this
-> text; where they differ, the English text applies.
+> **S 2.0** and protocol **P 2.0** and thus product version **v0.5.0**. v0.4.0 has
+> S 1.1 and P 1.1, the same with German names (§4.1). The German translation
+> ([Specification.de.md](Specification.de.md)) follows this text; where they differ, the English text
+> applies.
 >
 > How to integrate an application step by step: [Integration_Guide.md](Integration_Guide.md).
 > Templates: [templates/](../templates/). What each version added: [CHANGELOG.md](../CHANGELOG.md).
@@ -837,7 +838,7 @@ sichttest-vX.Y.Z-win64/
 ├── bin/        SichttestControl2.dll
 ├── sichttest/  Sichttest.exe with its Qt
 ├── tools/  weighting_autoupdate.py, install_hooks.ps1 (retest indicator)
-└── VERSION     three lines: produkt=0.4.0 · s=2.0 · p=2 (of P only the major version)
+└── VERSION     three lines: produkt=0.5.0 · s=2.0 · p=2 (of P only the major version)
 ```
 
 The package is built as Release only, without `.pdb`. S and P are binding in the header
@@ -852,7 +853,7 @@ at build time as define `STS_PRODUCT` from `Solution.json`; the application asks
 **published** file — it changes with every package build, even with identical content:
 
 ```cmake
-set(SICHTTEST_VERSION "v0.4.0")
+set(SICHTTEST_VERSION "v0.5.0")
 set(SICHTTEST_URL     "https://github.com/PatrikNeunteufel/SichtTest_Helper/releases/download/${SICHTTEST_VERSION}/sichttest-${SICHTTEST_VERSION}-win64.zip")
 set(SICHTTEST_SHA256  "<64 hex characters>")
 set(SICHTTEST_FALLBACK_PATHS "../SichtTest_Helper/out/package")   # optional

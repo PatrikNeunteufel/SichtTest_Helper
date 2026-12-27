@@ -6,7 +6,7 @@ Jede Version ist ein Git-Tag `vX.Y.Z`; ab v0.2.0 trägt ein Release auf GitHub d
 `sichttest-vX.Y.Z-win64.zip` (Köpfe, DLL, Tester). Schnittstelle **S** und Protokoll **P** haben
 eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei-davon-werden-geprüft)).
 
-## Unveröffentlicht
+## v0.5.0 — 2026-12-27 · S 2.0 · P 2.0
 
 - Dokumentation englisch als Standard, deutsch daneben (`.de.md`). Neu: die
   [Spezifikation](docs/Specification.de.md) (ersetzt `docs/Konzept_Steuerung.md`), die
@@ -32,7 +32,7 @@ eigene Nummern ([Spezifikation §5](docs/Specification.de.md#5-drei-nummern-zwei
   `lists`, `mapping`, …; `*.testprotocol.json`; in Markdown `` `action: …` ``, `**Application:**` und
   **Prepare**. Die deutsche Form wird weiter gelesen, samt Dateinamen; bestehende Dateien müssen sich nicht
   ändern ([Spezifikation §7.2](docs/Specification.de.md#72-die-deutsche-form)). Neue Dateien brauchen einen
-  Tester nach v0.4.0. Ein Punkt, dessen Titel mit dem Wort „Prepare“ beginnt, ist jetzt eine Vorbereitung.
+  Tester ab v0.5.0. Ein Punkt, dessen Titel mit dem Wort „Prepare“ beginnt, ist jetzt eine Vorbereitung.
   Vorlagen und Beispiele tragen die englische Form; `test-gewichtung.json` heißt dort `test-weighting.json`.
 - **Testlog auf Englisch:** `control`, `states`, `step_actions`, `orphaned`; ausgelöste Aktionen mit
   `action` und `arguments`; Status `error`, `unknown`, `invalid`, `timeout`, `disconnected`, `skipped`,
